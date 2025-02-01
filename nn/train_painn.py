@@ -14,16 +14,16 @@ from MeLanin.nn.utils import prepare_database
 
 def main():
     
-    num_rbf = 16
-    num_feats = 32
+    num_rbf = 8
+    num_feats = 16
     num_interact = 3
     d_cut = 5.0
     learning_rate = 0.0005
     num_epochs = 10
     batch_size = 16
-    num_train = 5000
-    num_val = 1000
-    num_test = 500
+    num_train = 1000
+    num_val = 500
+    num_test = 100
     dataset = "monomer"
 
     with open("hyperparameters.txt", "w") as f:
@@ -44,7 +44,8 @@ def main():
     if not os.path.exists(log_dir):
         os.makedirs(log_dir)
     
-    prepare_database(dataset)
+    if not os.path.exists(f"{dataset}.db"):
+        prepare_database(dataset)
     
     melanin_data = spk.data.AtomsDataModule(
         datapath=f"{dataset}.db",
@@ -87,7 +88,7 @@ def main():
     model = spk.model.NeuralNetworkPotential(
         representation=painn,
         input_modules=[spk.atomistic.PairwiseDistances()],
-        output_modules=[pred_energy],#, pred_forces],
+        output_modules=[pred_energy, pred_forces],
         postprocessors=[spk.transform.CastTo64()]
     )
 
@@ -106,7 +107,7 @@ def main():
 
     task = spk.AtomisticTask(
         model=model,
-        outputs=[output_energy],#, output_forces],
+        outputs=[output_energy, output_forces],
         optimizer_cls=torch.optim.AdamW,
         optimizer_args={"lr": learning_rate, "weight_decay": 0.01},
         warmup_steps=5
