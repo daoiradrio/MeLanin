@@ -7,7 +7,7 @@ from ase.io import read
 
 
 
-def prepare_dataset(dataset):
+def prepare_database(dataset):
 
     # set paths
     xyz_path = f"/Users/dario/MeLanin/AIMD_Data/{dataset}/prod.xyz"
@@ -39,7 +39,7 @@ def prepare_dataset(dataset):
             if len(all_forces) == num_mols:
                 break
 
-    # read forces and add moleclues with properties to database
+    # add moleclues with properties to database
     atoms_list = []
     properties_list = []
     for i in range(num_mols):
@@ -50,7 +50,7 @@ def prepare_dataset(dataset):
         atoms_list.append(all_mols[i])
         properties_list.append(properties)
     new_dataset = spk.data.ASEAtomsData.create(
-        f"{os.getcwd()}/MeL.db",
+        f"{os.getcwd()}/{dataset}.db",
         distance_unit="Ang",
         property_unit_dict={"energy": "a.u.", "forces": "a.u."}
     )
