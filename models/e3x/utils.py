@@ -1,4 +1,5 @@
 import jax
+import e3x
 
 import numpy as np
 import jax.numpy as jnp
@@ -16,7 +17,7 @@ def prepare_data(dataset, num_train, num_valid, key):
 
     # read atomic numbers and coordinates
     all_mols = read(xyz_path, index=":")
-    all_atomic_numbers = np.array([mol.get_atomic_numbers() for mol in all_mols])
+    atomic_numbers = np.array(all_mols[0].get_atomic_numbers())
     all_coords = np.array([mol.positions for mol in all_mols])
     num_mols = len(all_mols)
     num_atoms = len(all_mols[0])
@@ -55,14 +56,14 @@ def prepare_data(dataset, num_train, num_valid, key):
     valid_ids = data_ids[num_train:]
 
     train_data = {
-        "atomic_numbers": all_atomic_numbers[train_ids],
+        "atomic_numbers": atomic_numbers,
         "coords": all_coords[train_ids],
         "energy": all_energies[train_ids],
         "forces": all_forces[train_ids]
     }
 
     valid_data = {
-        "atomic_numbers": all_atomic_numbers[valid_ids],
+        "atomic_numbers": atomic_numbers,
         "coords": all_coords[valid_ids],
         "energy": all_energies[valid_ids],
         "forces": all_forces[valid_ids]
@@ -74,6 +75,7 @@ def prepare_data(dataset, num_train, num_valid, key):
 
 def prepare_batches(data, batch_size, key):
 
+    # determine the number of training steps per epoch.
     data_size = len(data["energy"])
     steps_per_epoch = data_size // batch_size
 
@@ -82,4 +84,25 @@ def prepare_batches(data, batch_size, key):
     perms = perms[:steps_per_epoch*batch_size]
     perms = perms.reshape((steps_per_epoch, batch_size))
 
-    # ...
+    # prepare entries that are identical for each batch
+    num_atoms = len(data["atomic_numbers"])
+    batch_segments = jnp.repeat(jnp.arange(batch_size), num_atoms)
+    atomic_numbers = jnp.tile(data["atomic_numbers"], batch_size)
+    offsets = jnp.arange(batch_size) * num_atoms
+    dst_idx, src_idx = e3x.ops.sparse_pairwise_indices(num_atoms)
+    dst_idx = (dst_idx + offsets[:, None]).reshape(-1)
+    src_idx = (src_idx + offsets[:, None]).reshape(-1)
+
+    # assemble and return batches
+    return [
+        {
+            "atomic_numbers": atomic_numbers,
+            "coords": data["coords"][perm],
+            "energy": data["energy"][perm],
+            "forces": data["forces"][perm],
+            "dst_idx": dst_idx,
+            "src_idx": src_idx,
+            "batch_segments": batch_segments
+        }
+        for perm in perms
+    ]
