@@ -69,3 +69,17 @@ def prepare_data(dataset, num_train, num_valid, key):
     }
 
     return train_data, valid_data
+
+
+
+def prepare_batches(data, batch_size, key):
+
+    data_size = len(data["energy"])
+    steps_per_epoch = data_size // batch_size
+
+    # draw random permutations for fetching batches from the train data
+    perms = jax.random.permutation(key, data_size)
+    perms = perms[:steps_per_epoch*batch_size]
+    perms = perms.reshape((steps_per_epoch, batch_size))
+
+    # ...
