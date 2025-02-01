@@ -8,22 +8,22 @@ import torchmetrics
 import pytorch_lightning as pl
 import schnetpack as spk
 
-from MeLanin.nn.utils import prepare_database
+from MeLanin.nn.painn.utils import prepare_database
 
 
 
 def main():
     
-    num_rbf = 8
-    num_feats = 16
+    num_rbf = 50
+    num_feats = 64
     num_interact = 3
     d_cut = 5.0
-    learning_rate = 0.0005
-    num_epochs = 10
-    batch_size = 16
-    num_train = 1000
-    num_val = 500
-    num_test = 100
+    learning_rate = 0.0001
+    num_epochs = 50
+    batch_size = 32
+    num_train = 45000
+    num_val = 10000
+    num_test = 50
     dataset = "monomer"
 
     with open("hyperparameters.txt", "w") as f:
