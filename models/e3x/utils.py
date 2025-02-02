@@ -97,9 +97,9 @@ def prepare_batches(data, batch_size, key):
     return [
         {
             "atomic_numbers": atomic_numbers,
-            "coords": data["coords"][perm],
+            "coords": data["coords"][perm].reshape(-1, 3),
             "energy": data["energy"][perm],
-            "forces": data["forces"][perm],
+            "forces": data["forces"][perm].reshape(-1, 3),
             "dst_idx": dst_idx,
             "src_idx": src_idx,
             "batch_segments": batch_segments

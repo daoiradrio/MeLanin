@@ -99,10 +99,6 @@ def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, b
         train_energy_mae = 0
         train_forces_mae = 0
 
-        print()
-        print("TRAIN")
-        print()
-
         for i, batch in enumerate(train_batches):
             params, opt_state, loss, energy_mae, forces_mae = train_step(
                 model_apply=model.apply,
@@ -121,12 +117,8 @@ def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, b
         valid_energy_mae = 0
         valid_forces_mae = 0
 
-        print()
-        print("VALID")
-        print()
-
-        for i, batch in enumerate(train_batches):
-            params, opt_state, loss, energy_mae, forces_mae = eval_step(
+        for i, batch in enumerate(valid_batches):
+            loss, energy_mae, forces_mae = eval_step(
                 model_apply=model.apply,
                 params=params,
                 batch=batch,
@@ -137,27 +129,27 @@ def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, b
             valid_energy_mae += (energy_mae - valid_energy_mae) / (i + 1)
             valid_forces_mae += (forces_mae - valid_forces_mae) / (i + 1)
     
-        print(f"epoch: {epoch: 3d}                    train:   valid:")
-        print(f"    loss             {train_loss : 8.3f} {valid_loss : 8.3f}")
-        print(f"    energy mae {train_energy_mae: 8.3f} {valid_energy_mae: 8.3f}")
-        print(f"    forces mae {train_forces_mae: 8.3f} {valid_forces_mae: 8.3f}")
+        print(f"epoch: {epoch: 3d}")
+        print(f"energy mae {train_energy_mae: 8.3f} {valid_energy_mae: 8.3f}")
+        print(f"forces mae {train_forces_mae: 8.3f} {valid_forces_mae: 8.3f}")
+        print()
     
     return params
 
 
 
 num_feats = 32
-l_max = 1
+l_max = 2
 num_interact = 3
 num_rbf = 16
 d_cut = 5.0
 
 data_set = "monomer"
-num_train = 1000
-num_valid = 100
-num_epochs = 100
+num_train = 5000
+num_valid = 1000
+num_epochs = 25
 learning_rate = 0.0001
-forces_weight = 1.0
+forces_weight = 0.5
 batch_size = 16
 
 data_key, train_key = jax.random.split(jax.random.PRNGKey(0), 2)
