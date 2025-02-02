@@ -1,0 +1,184 @@
+import optax
+import functools
+import jax
+import e3x
+
+import jax.numpy as jnp
+
+from MeLanin.models.e3x.message_passing import MessagePassing
+from MeLanin.models.e3x.utils import prepare_data, prepare_batches
+
+
+
+def mean_squared_error(energy_pred, energy_target, forces_pred, forces_target, forces_weight):
+  energy_loss = jnp.mean(optax.l2_loss(energy_pred, energy_target))
+  forces_loss = jnp.mean(optax.l2_loss(forces_pred, forces_target))
+  return energy_loss + forces_weight * forces_loss
+
+
+
+def mean_absolute_error(y_pred, y):
+  return jnp.mean(jnp.abs(y_pred - y))
+
+
+
+@functools.partial(jax.jit, static_argnames=("model_apply", "optimizer_update", "batch_size"))
+def train_step(model_apply, params, optimizer_update, opt_state, batch, batch_size, forces_weight):
+    def loss_fn(params):
+        energy_pred, forces_pred = model_apply(
+            params,
+            atomic_numbers=batch["atomic_numbers"],
+            coords=batch["coords"],
+            dst_idx=batch["dst_idx"],
+            src_idx=batch["src_idx"],
+            batch_segments=batch["batch_segments"],
+            batch_size=batch_size
+        )
+        loss = mean_squared_error(
+            energy_pred=energy_pred,
+            energy_target=batch["energy"],
+            forces_pred=forces_pred,
+            forces_target=batch["forces"],
+            forces_weight=forces_weight
+        )
+        return loss, (energy_pred, forces_pred)
+    (loss, (energy_pred, forces_pred)), grad = jax.value_and_grad(loss_fn, has_aux=True)(params)
+    updates, opt_state = optimizer_update(grad, opt_state, params)
+    params = optax.apply_updates(params, updates)
+    energy_mae = mean_absolute_error(energy_pred, batch["energy"])
+    forces_mae = mean_absolute_error(forces_pred, batch["forces"])
+    return params, opt_state, loss, energy_mae, forces_mae
+
+
+@functools.partial(jax.jit, static_argnames=("model_apply", "batch_size"))
+def eval_step(model_apply, params, batch, batch_size, forces_weight):
+    energy_pred, forces_pred = model_apply(
+        params,
+        atomic_numbers=batch["atomic_numbers"],
+        coords=batch["coords"],
+        dst_idx=batch["dst_idx"],
+        src_idx=batch["src_idx"],
+        batch_segments=batch["batch_segments"],
+        batch_size=batch_size
+    )
+    loss = mean_squared_error(
+        energy_pred=energy_pred,
+        energy_target=batch["energy"],
+        forces_pred=forces_pred,
+        forces_target=batch["forces"],
+        forces_weight=forces_weight
+    )
+    energy_mae = mean_absolute_error(energy_pred, batch["energy"])
+    forces_mae = mean_absolute_error(forces_pred, batch["forces"])
+    return loss, energy_mae, forces_mae
+
+
+
+def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, batch_size, forces_weight):
+    key, init_key = jax.random.split(key)
+    optimizer = optax.adam(learning_rate)
+    dst_idx, src_idx = e3x.ops.sparse_pairwise_indices(len(train_data["atomic_numbers"]))
+    params = model.init(
+        init_key,
+        atomic_numbers=train_data["atomic_numbers"],
+        coords=train_data["coords"][0],
+        dst_idx=dst_idx,
+        src_idx=src_idx
+    )
+    opt_state = optimizer.init(params)
+
+    key, shuffle_key = jax.random.split(key)
+    valid_batches = prepare_batches(data=valid_data, batch_size=batch_size, key=shuffle_key)
+
+    for epoch in range(1, num_epochs + 1):
+
+        key, shuffle_key = jax.random.split(key)
+        train_batches = prepare_batches(data=train_data, batch_size=batch_size, key=shuffle_key)
+
+        train_loss = 0
+        train_energy_mae = 0
+        train_forces_mae = 0
+
+        print()
+        print("TRAIN")
+        print()
+
+        for i, batch in enumerate(train_batches):
+            params, opt_state, loss, energy_mae, forces_mae = train_step(
+                model_apply=model.apply,
+                params=params,
+                optimizer_update=optimizer.update,
+                opt_state=opt_state,
+                batch=batch,
+                batch_size=batch_size,
+                forces_weight=forces_weight
+            )
+            train_loss += (loss - train_loss) / (i + 1)
+            train_energy_mae += (energy_mae - train_energy_mae) / (i + 1)
+            train_forces_mae += (forces_mae - train_forces_mae) / (i + 1)
+
+        valid_loss = 0
+        valid_energy_mae = 0
+        valid_forces_mae = 0
+
+        print()
+        print("VALID")
+        print()
+
+        for i, batch in enumerate(train_batches):
+            params, opt_state, loss, energy_mae, forces_mae = eval_step(
+                model_apply=model.apply,
+                params=params,
+                batch=batch,
+                batch_size=batch_size,
+                forces_weight=forces_weight
+            )
+            valid_loss += (loss - valid_loss) / (i + 1)
+            valid_energy_mae += (energy_mae - valid_energy_mae) / (i + 1)
+            valid_forces_mae += (forces_mae - valid_forces_mae) / (i + 1)
+    
+        print(f"epoch: {epoch: 3d}                    train:   valid:")
+        print(f"    loss             {train_loss : 8.3f} {valid_loss : 8.3f}")
+        print(f"    energy mae {train_energy_mae: 8.3f} {valid_energy_mae: 8.3f}")
+        print(f"    forces mae {train_forces_mae: 8.3f} {valid_forces_mae: 8.3f}")
+    
+    return params
+
+
+
+num_feats = 32
+l_max = 1
+num_interact = 3
+num_rbf = 16
+d_cut = 5.0
+
+data_set = "monomer"
+num_train = 1000
+num_valid = 100
+num_epochs = 100
+learning_rate = 0.0001
+forces_weight = 1.0
+batch_size = 16
+
+data_key, train_key = jax.random.split(jax.random.PRNGKey(0), 2)
+
+train_data, valid_data = prepare_data(dataset=data_set, num_train=num_train, num_valid=num_valid, key=data_key)
+
+model = MessagePassing(
+    num_feats=num_feats,
+    l_max=l_max,
+    num_interact=num_interact,
+    num_rbf=num_rbf,
+    d_cut=d_cut,
+)
+
+params = train_model(
+  key=train_key,
+  model=model,
+  train_data=train_data,
+  valid_data=valid_data,
+  num_epochs=num_epochs,
+  learning_rate=learning_rate,
+  forces_weight=forces_weight,
+  batch_size=batch_size,
+)
