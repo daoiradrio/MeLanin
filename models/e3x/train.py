@@ -6,6 +6,7 @@ import e3x
 import jax.numpy as jnp
 
 from MeLanin.models.e3x.message_passing import MessagePassing
+from MeLanin.models.e3x.attention import Attention
 from MeLanin.models.e3x.utils import prepare_data, prepare_batches
 
 
@@ -130,24 +131,25 @@ def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, b
             valid_forces_mae += (forces_mae - valid_forces_mae) / (i + 1)
     
         print(f"epoch: {epoch: 3d}")
-        print(f"energy mae {train_energy_mae: 8.3f} {valid_energy_mae: 8.3f}")
-        print(f"forces mae {train_forces_mae: 8.3f} {valid_forces_mae: 8.3f}")
+        print(f"energy mae {train_energy_mae: 8.4f} {valid_energy_mae: 8.4f}")
+        print(f"forces mae {train_forces_mae: 8.4f} {valid_forces_mae: 8.4f}")
         print()
     
     return params
 
 
 
-num_feats = 32
-l_max = 2
+num_feats = 16
+l_max = 1
 num_interact = 3
-num_rbf = 16
+num_rbf = 8
 d_cut = 5.0
 
+model = "attention"
 data_set = "monomer"
-num_train = 5000
-num_valid = 1000
-num_epochs = 25
+num_train = 2000
+num_valid = 500
+num_epochs = 50
 learning_rate = 0.0001
 forces_weight = 0.5
 batch_size = 16
@@ -156,13 +158,23 @@ data_key, train_key = jax.random.split(jax.random.PRNGKey(0), 2)
 
 train_data, valid_data = prepare_data(dataset=data_set, num_train=num_train, num_valid=num_valid, key=data_key)
 
-model = MessagePassing(
-    num_feats=num_feats,
-    l_max=l_max,
-    num_interact=num_interact,
-    num_rbf=num_rbf,
-    d_cut=d_cut,
-)
+if model == "message_passing":
+    model = MessagePassing(
+        num_feats=num_feats,
+        l_max=l_max,
+        num_interact=num_interact,
+        num_rbf=num_rbf,
+        d_cut=d_cut,
+    )
+elif model == "attention":
+    model = Attention(
+        num_feats=num_feats,
+        num_qkv_feats=num_feats,
+        l_max=l_max,
+        num_interact=num_interact,
+        num_rbf=num_rbf,
+        d_cut=d_cut,
+    )
 
 params = train_model(
   key=train_key,

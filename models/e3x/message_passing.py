@@ -17,7 +17,7 @@ class MessagePassing(nn.Module):
     max_atomic_number: int=118
 
 
-    def energy(self, atomic_numbers, coords, dst_idx, src_idx, batch_size, batch_segments):
+    def calc_energy(self, atomic_numbers, coords, dst_idx, src_idx, batch_size, batch_segments):
 
         coords_dst = e3x.ops.gather_dst(coords, dst_idx=dst_idx)
         coords_src = e3x.ops.gather_src(coords, src_idx=src_idx)
@@ -31,46 +31,14 @@ class MessagePassing(nn.Module):
             cutoff_fn=functools.partial(e3x.nn.smooth_cutoff, cutoff=self.d_cut)
         )
 
-        #print()
-        #print(rbf.shape)
-        #print()
-
         x = e3x.nn.Embed(num_embeddings=self.max_atomic_number+1, features=self.num_feats)(atomic_numbers)
-
-        '''
-        print()
-        print(self.num_interact)
-        print()
-        '''
 
         for i in range(self.num_interact):
             if i == self.num_interact - 1:
-                #'''
-                #print(i, 1)
-                #print(x.shape)
-                #print(rbf.shape)
-                #print()
-                #'''
                 x_ = e3x.nn.MessagePass(max_degree=0, include_pseudotensors=False)(x, rbf, dst_idx=dst_idx, src_idx=src_idx)
                 x = e3x.nn.change_max_degree_or_type(x, max_degree=0, include_pseudotensors=False)
-                #'''
-                #print(i, 2)
-                #print(x.shape)
-                #print(rbf.shape)
-                #print()
-                #'''
             else:
-                #'''
-                #print(i, 3)
-                #print(x.shape)
-                #print(rbf.shape)
-                #print()
-                #'''
                 x_ = e3x.nn.MessagePass()(x, rbf, dst_idx=dst_idx, src_idx=src_idx)
-                #print(i, 4)
-                #print(x.shape)
-                #print(rbf.shape)
-                #print()
             x_ = e3x.nn.add(x, x_)
             x_ = e3x.nn.Dense(self.num_feats)(x_)
             x_ = e3x.nn.silu(x_)
@@ -93,7 +61,7 @@ class MessagePassing(nn.Module):
         if batch_segments is None:
             batch_segments = jnp.zeros_like(atomic_numbers)
         
-        calc_energy_and_forces = jax.value_and_grad(self.energy, has_aux=True, argnums=1)
+        calc_energy_and_forces = jax.value_and_grad(self.calc_energy, has_aux=True, argnums=1)
         (_, energy), forces = calc_energy_and_forces(atomic_numbers, coords, dst_idx, src_idx, batch_size, batch_segments)
 
         return energy, forces
