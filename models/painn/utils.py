@@ -51,6 +51,7 @@ def prepare_database(dataset):
         }
         atoms_list.append(all_mols[i])
         properties_list.append(properties)
+    
     new_dataset = spk.data.ASEAtomsData.create(
         f"{os.getcwd()}/{dataset}.db",
         distance_unit="Ang",
