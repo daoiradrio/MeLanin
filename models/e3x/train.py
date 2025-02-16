@@ -1,9 +1,11 @@
+import os
 import optax
 import functools
 import jax
 import e3x
 
 import jax.numpy as jnp
+import orbax.checkpoint as ocp
 
 from MeLanin.models.e3x.message_passing import MessagePassing
 from MeLanin.models.e3x.attention import Attention
@@ -51,6 +53,7 @@ def train_step(model_apply, params, optimizer_update, opt_state, batch, batch_si
     return params, opt_state, loss, energy_mae, forces_mae
 
 
+
 @functools.partial(jax.jit, static_argnames=("model_apply", "batch_size"))
 def eval_step(model_apply, params, batch, batch_size, forces_weight):
     energy_pred, forces_pred = model_apply(
@@ -88,8 +91,21 @@ def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, b
     )
     opt_state = optimizer.init(params)
 
+    param_count = sum(x.size for x in jax.tree_util.tree_leaves(params))
+
+    print()
+    print(f"Number of trainable parameters: {param_count}")
+    print()
+
     key, shuffle_key = jax.random.split(key)
     valid_batches = prepare_batches(data=valid_data, batch_size=batch_size, key=shuffle_key)
+
+    ckpt_path = ocp.test_utils.erase_and_create_empty(os.path.join(os.getcwd(), "checkpoints"))
+    ckpt_options = ocp.CheckpointManagerOptions(save_interval_steps=2, max_to_keep=1)
+    ckpt_manager = ocp.CheckpointManager(ckpt_path, options=ckpt_options)
+
+    with open(os.path.join(os.getcwd(), "checkpoints", "metrics.csv"), "w") as f:
+        print("epoch, energy_train_mae, energy_valid_mae, forces_train_mae, forces_valid_mae", file=f)
 
     for epoch in range(1, num_epochs + 1):
 
@@ -129,34 +145,54 @@ def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, b
             valid_loss += (loss - valid_loss) / (i + 1)
             valid_energy_mae += (energy_mae - valid_energy_mae) / (i + 1)
             valid_forces_mae += (forces_mae - valid_forces_mae) / (i + 1)
+        
+        ckpt_manager.save(step=epoch, args=ocp.args.StandardSave(params))
     
         print(f"epoch: {epoch: 3d}")
         print(f"energy mae {train_energy_mae: 8.4f} {valid_energy_mae: 8.4f}")
         print(f"forces mae {train_forces_mae: 8.4f} {valid_forces_mae: 8.4f}")
         print()
+
+        with open(os.path.join(os.getcwd(), "checkpoints", "metrics.csv"), "a") as f:
+            print(f"{epoch}, {train_energy_mae}, {valid_energy_mae}, {train_forces_mae}, {valid_forces_mae}", file=f)
     
     return params
 
 
 
-num_feats = 16
+num_feats = 14
+num_heads = 2
 l_max = 1
 num_interact = 3
-num_rbf = 8
+num_rbf = 10
 d_cut = 5.0
 
 model = "attention"
-data_set = "monomer"
-num_train = 2000
-num_valid = 500
-num_epochs = 50
+dataset = "monomer"
+num_train = 10000
+num_valid = 1000
+num_epochs = 25
 learning_rate = 0.0001
-forces_weight = 0.5
+forces_weight = 1.0
 batch_size = 16
+
+with open("hyperparameters.txt", "w") as f:
+    print("representation = PaiNN", file=f)
+    print(f"num_rbf = {num_rbf}", file=f)
+    print(f"num_feats = {num_feats}", file=f)
+    print(f"num_interact = {num_interact}", file=f)
+    print(f"d_cut = {d_cut}", file=f)
+    print(f"learning_rate = {learning_rate}", file=f)
+    print(f"num_epochs = {num_epochs}", file=f)
+    print(f"batch_size = {batch_size}", file=f)
+    print(f"num_train = {num_train}", file=f)
+    print(f"num_val = {num_valid}", file=f)
+    #print(f"num_test = {num_test}", file=f)
+    print(f"dataset = {dataset}", file=f)
 
 data_key, train_key = jax.random.split(jax.random.PRNGKey(0), 2)
 
-train_data, valid_data = prepare_data(dataset=data_set, num_train=num_train, num_valid=num_valid, key=data_key)
+train_data, valid_data = prepare_data(dataset=dataset, num_train=num_train, num_valid=num_valid, key=data_key)
 
 if model == "message_passing":
     model = MessagePassing(
@@ -169,6 +205,7 @@ if model == "message_passing":
 elif model == "attention":
     model = Attention(
         num_feats=num_feats,
+        num_heads=num_heads,
         num_qkv_feats=num_feats,
         l_max=l_max,
         num_interact=num_interact,

@@ -8,7 +8,7 @@ import torchmetrics
 import pytorch_lightning as pl
 import schnetpack as spk
 
-from MeLanin.nn.painn.utils import prepare_database
+from MeLanin.models.painn.utils import prepare_database
 
 
 

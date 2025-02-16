@@ -11,9 +11,9 @@ from ase.io import read
 def prepare_data(dataset, num_train, num_valid, key):
 
     # set paths
-    xyz_path = f"/Users/dario/MeLanin/AIMD_Data/{dataset}/prod.xyz"
-    energies_path = f"/Users/dario/MeLanin/AIMD_Data/{dataset}/energies"
-    forces_path = f"/Users/dario/MeLanin/AIMD_Data/{dataset}/forces"
+    xyz_path = f"/Users/dario/MeLanin/data/AIMD//{dataset}/prod.xyz"
+    energies_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/energies"
+    forces_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/forces"
 
     # read atomic numbers and coordinates
     all_mols = read(xyz_path, index=":")
