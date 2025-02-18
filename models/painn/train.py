@@ -20,7 +20,7 @@ def main():
     d_cut = 5.0
     learning_rate = 0.0001
     num_epochs = 50
-    batch_size = 32
+    batch_size = 64
     num_train = 45000
     num_val = 10000
     num_test = 50
@@ -109,7 +109,10 @@ def main():
         model=model,
         outputs=[output_energy, output_forces],
         optimizer_cls=torch.optim.AdamW,
-        optimizer_args={"lr": learning_rate, "weight_decay": 0.01},
+        optimizer_args={"lr": learning_rate, "weight_decay": 0.001},
+        scheduler_cls=torch.optim.lr_scheduler.ReduceLROnPlateau,
+        scheduler_args={"patience": 5, "factor": 0.5, "threshold": 1e-5},
+        scheduler_monitor="val_energy_MAE",
         warmup_steps=5
     )
 
