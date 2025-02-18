@@ -5,15 +5,16 @@ import numpy as np
 import jax.numpy as jnp
 
 from ase.io import read
+from pathlib import Path
 
 
 
 def prepare_data(dataset, num_train, num_valid, key):
 
     # set paths
-    xyz_path = f"/Users/dario/MeLanin/data/AIMD//{dataset}/prod.xyz"
-    energies_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/energies"
-    forces_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/forces"
+    xyz_path = f"{Path.home()}/MeLanin/data/AIMD/{dataset}/prod.xyz"
+    energies_path = f"{Path.home()}/MeLanin/data/AIMD/{dataset}/energies"
+    forces_path = f"{Path.home()}/MeLanin/data/AIMD/{dataset}/forces"
 
     # read atomic numbers and coordinates
     all_mols = read(xyz_path, index=":")
@@ -50,7 +51,7 @@ def prepare_data(dataset, num_train, num_valid, key):
     all_forces = np.array(all_forces)
     
     # sample training and validation data
-    ids = jnp.arange(start=0, stop=num_mols+1, step=1, dtype=int)
+    ids = jnp.linspace(start=0, stop=num_mols-1, num=num_mols, dtype=int)
     data_ids = jax.random.choice(key, ids, shape=(num_train + num_valid,), replace=False)
     train_ids = data_ids[:num_train]
     valid_ids = data_ids[num_train:]

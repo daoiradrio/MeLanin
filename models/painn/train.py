@@ -14,15 +14,15 @@ from MeLanin.models.painn.utils import prepare_database
 
 def main():
     
-    num_rbf = 50
-    num_feats = 64
+    num_rbf = 40
+    num_feats = 49
     num_interact = 3
     d_cut = 5.0
     learning_rate = 0.0001
     num_epochs = 50
     batch_size = 64
-    num_train = 45000
-    num_val = 10000
+    num_train = 50200
+    num_val = 5000
     num_test = 50
     dataset = "monomer"
 

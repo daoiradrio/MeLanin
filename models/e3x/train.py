@@ -1,3 +1,6 @@
+import warnings
+warnings.filterwarnings("ignore")
+
 import os
 import optax
 import functools
@@ -200,11 +203,11 @@ def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, b
 
 
 
-num_feats = 10
+num_feats = 42
 num_heads = 2
 l_max = 1
 num_interact = 3
-num_rbf = 10
+num_rbf = 40
 d_cut = 5.0
 
 model = "attention"
