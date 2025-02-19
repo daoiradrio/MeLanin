@@ -2,14 +2,15 @@ import os
 
 import numpy as np
 import schnetpack as spk
+import pandas as pd
 
 from ase.io import read
 
 
 
-def prepare_database(dataset):
+def prepare_aimd_database(dataset):
 
-    # set paths
+    # define paths
     xyz_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/prod.xyz"
     energies_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/energies"
     forces_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/forces"
@@ -58,3 +59,74 @@ def prepare_database(dataset):
         property_unit_dict={"energy": "a.u.", "forces": "a.u."}
     )
     new_dataset.add_systems(property_list=properties_list, atoms_list=atoms_list)
+
+
+
+def prepare_qmpc9_database(num_train, num_valid):
+
+    # define paths
+    qm9_path = "/Users/dario/datasets/GWSet/QM9/QM9_original_files"
+    pc9_path = "/Users/dario/datasets/GWSet/PC9/PC9_original_files"
+    qm9_xyz_path = "/Users/dario/datasets/GWSet/QM9/QM9_xyz_files"
+    pc9_xyz_path = "/Users/dario/datasets/GWSet/PC9/PC9_closed_shell_xyz_files"
+    pc9_assignment_file = "/Users/dario/datasets/GWSet/PC9/assignment_PC9_files.txt"
+
+    # load PC9 file assignments
+    pc9_assignment = pd.read_csv(
+        pc9_assignment_file,
+        sep="\t",
+        header=None,
+        names=("original", "new")
+    )
+
+    # load QM9 and PC9 smiles
+    qm9_smiles_csv = "/Users/dario/datasets/GWSet/QM9/QM9_smiles.csv"
+    pc9_smiles_csv = "/Users/dario/datasets/GWSet/PC9/PC9_smiles.csv"
+
+    df_qm9_smiles = pd.read_csv(qm9_smiles_csv, sep=" ")
+    df_qm9_smiles["SET"] = "qm9"
+    df_pc9_smiles = pd.read_csv(pc9_smiles_csv, sep=" ")
+    df_pc9_smiles["SET"] = "pc9"
+
+    # combine QM9 and PC9, remove duplicates
+    df_qmpc9_smiles = pd.concat((df_qm9_smiles, df_pc9_smiles))
+    df_qmpc9_smiles = df_qmpc9_smiles.drop_duplicates(subset="SMILES")
+
+    # randomly select training and validation samples (splitting is done after start of training)
+    n = len(df_qmpc9_smiles)
+    ids = [i for i in range(n)]
+    np.random.shuffle(ids)
+    sample_ids = ids[:num_train+num_valid]
+    
+    # exttract XYZs and HOMO energies of selected samples
+    atoms_list = []
+    energies_list = []
+    for i in sample_ids:
+        mol_id = df_qmpc9_smiles.iloc[i]["MOL_IDX"]
+        dataset = df_qmpc9_smiles.iloc[i]["SET"]
+        if dataset == "qm9":
+            file = (6 - len(str(i))) * "0" + str(i)
+            file = os.path.join(qm9_path, f"dsgdb9nsd_{file}.xyz")
+            xyz_path = qm9_xyz_path
+        elif dataset == "pc9":
+            file = pc9_assignment.loc[pc9_assignment["new"] == f"mol_{mol_id}.xyz", "original"].iloc[0]
+            file = os.path.join(pc9_path, file)
+            xyz_path = pc9_xyz_path
+        xyz_file = os.path.join(xyz_path, f"mol_{mol_id}.xyz")
+        atoms = read(xyz_file, format="xyz", index=0)
+        with open(file, "r") as f:
+            for i, line in enumerate(f):
+                if i == 1:
+                    e_homo = float(line.split()[7])
+                    break
+        energy = {"homo": [e_homo]}
+        atoms_list.append(atoms)
+    
+    # write collected XYZs and HOMO energies to database
+    energies_list.append(energy)
+    new_dataset = spk.data.ASEAtomsData.create(
+        f"{os.getcwd()}/QMPC9.db",
+        distance_unit="Ang",
+        property_unit_dict={"homo": "Ha"}
+    )
+    new_dataset.add_systems(property_list=energies_list, atoms_list=atoms_list)

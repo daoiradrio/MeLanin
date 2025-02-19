@@ -8,7 +8,7 @@ import torchmetrics
 import pytorch_lightning as pl
 import schnetpack as spk
 
-from MeLanin.models.painn.utils import prepare_database
+from MeLanin.models.painn.utils import prepare_aimd_database
 
 
 
@@ -45,7 +45,7 @@ def main():
         os.makedirs(log_dir)
     
     if not os.path.exists(f"{dataset}.db"):
-        prepare_database(dataset)
+        prepare_aimd_database(dataset)
     
     melanin_data = spk.data.AtomsDataModule(
         datapath=f"{dataset}.db",
