@@ -15,15 +15,15 @@ from MeLanin.models.painn.pooling import SetTransformerAtomwise
 
 def main():
     
-    num_rbf = 40
-    num_feats = 49
+    num_rbf = 8
+    num_feats = 8
     num_interact = 3
     d_cut = 5.0
     learning_rate = 0.0001
-    num_epochs = 50
-    batch_size = 64
-    num_train = 50200
-    num_valid = 5000
+    num_epochs = 3
+    batch_size = 8
+    num_train = 1000
+    num_valid = 100
 
     with open("hyperparameters.txt", "w") as f:
         print("representation = PaiNN", file=f)
@@ -37,14 +37,14 @@ def main():
         print(f"num_train = {num_train}", file=f)
         print(f"num_val = {num_valid}", file=f)
 
-    log_dir = f"{os.getcwd()}/painn_logs"
+    log_dir = f"{os.getcwd()}/pretrain_logs"
     if not os.path.exists(log_dir):
         os.makedirs(log_dir)
     
     if not os.path.exists("QMPC9.db"):
         prepare_qmpc9_database(num_train, num_valid)
     
-    melanin_data = spk.data.AtomsDataModule(
+    pretrain_data = spk.data.AtomsDataModule(
         datapath="QMPC9.db",
         batch_size=batch_size,
         num_train=num_train,
@@ -58,8 +58,8 @@ def main():
         num_workers=1,
         pin_memory=False
     )
-    melanin_data.prepare_data()
-    melanin_data.setup()
+    pretrain_data.prepare_data()
+    pretrain_data.setup()
 
     pred_homo = SetTransformerAtomwise(output_key="homo", n_in=num_feats)
 
@@ -92,7 +92,7 @@ def main():
         optimizer_cls=torch.optim.AdamW,
         optimizer_args={"lr": learning_rate, "weight_decay": 0.001},
         scheduler_cls=torch.optim.lr_scheduler.ReduceLROnPlateau,
-        scheduler_args={"patience": 5, "factor": 0.5, "threshold": 1e-5},
+        scheduler_args={"patience": 2, "factor": 0.1, "threshold": 1e-4},
         scheduler_monitor="val_homo_MAE",
         warmup_steps=5
     )
@@ -115,7 +115,7 @@ def main():
         callbacks=callback,
     )
 
-    trainer.fit(task, datamodule=melanin_data)
+    trainer.fit(task, datamodule=pretrain_data)
 
 
 

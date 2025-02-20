@@ -128,7 +128,7 @@ def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, b
     optimizer = optax.adamw(learning_rate, weight_decay=0.001)
     opt_state = optimizer.init(params)
 
-    transform = reduce_on_plateau(factor=0.5, patience=5, rtol=1e-5)
+    transform = reduce_on_plateau(factor=0.1, patience=2, rtol=1e-4)
     transform_state = transform.init(params)
 
     param_count = sum(x.size for x in jax.tree_util.tree_leaves(params))
@@ -199,22 +199,24 @@ def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, b
         with open(os.path.join(os.getcwd(), "checkpoints", "metrics.csv"), "a") as f:
             print(f"{epoch}, {train_energy_mae}, {valid_energy_mae}, {train_forces_mae}, {valid_forces_mae}", file=f)
     
+    ckpt_manager.wait_until_finished()
+    
     return params
 
 
 
-num_feats = 42
+num_feats = 8
 num_heads = 2
 l_max = 1
 num_interact = 3
-num_rbf = 40
+num_rbf = 5
 d_cut = 5.0
 
 model = "attention"
 dataset = "monomer"
 num_train = 1000
-num_valid = 1000
-num_epochs = 25
+num_valid = 100
+num_epochs = 20
 learning_rate = 0.001
 forces_weight = 1.0
 batch_size = 32

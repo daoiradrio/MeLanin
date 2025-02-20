@@ -121,9 +121,9 @@ def prepare_qmpc9_database(num_train, num_valid):
                     break
         energy = {"homo": [e_homo]}
         atoms_list.append(atoms)
+        energies_list.append(energy)
     
     # write collected XYZs and HOMO energies to database
-    energies_list.append(energy)
     new_dataset = spk.data.ASEAtomsData.create(
         f"{os.getcwd()}/QMPC9.db",
         distance_unit="Ang",
