@@ -15,23 +15,23 @@ from schnetpack.datasets import QM9
 def main():
     
     # model hyperparameters
-    num_rbf = 50
-    num_feats = 64
+    num_rbf = 15
+    num_feats = 16
     num_interact = 3
     d_cut = 7.5
 
     # training hyperparameters
-    learning_rate = 0.0001
-    num_epochs = 100
+    learning_rate = 0.001
+    num_epochs = 10
     batch_size = 32
-    num_train = 123000
-    num_val = 10000
+    num_train = 10000
+    num_val = 1000
     #num_test = 10
     weight_decay = 1e-4
-    lr_sched_patience = 3
-    lr_sched_threshold = 1e-4
+    lr_sched_patience = 1
+    lr_sched_threshold = 1e-3
     lr_sched_factor = 0.1
-    num_warm_up_steps = 10
+    num_warm_up_steps = 2
 
     with open("hyperparameters.txt", "w") as f:
         print("representation = PaiNN", file=f)
@@ -106,7 +106,10 @@ def main():
         model=model,
         outputs=[output_pol],
         optimizer_cls=torch.optim.AdamW,
-        optimizer_args={"lr": learning_rate, "weight_decay": weight_decay},
+        optimizer_args={
+            "lr": learning_rate,
+            "weight_decay": weight_decay
+        },
         scheduler_cls=torch.optim.lr_scheduler.ReduceLROnPlateau,
         scheduler_args={
             "patience": lr_sched_patience,
