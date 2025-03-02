@@ -205,11 +205,11 @@ def train_model(key, model, train_data, valid_data, num_epochs, learning_rate, b
 
 
 
-num_feats = 8
+num_feats = 14
 num_heads = 2
 l_max = 1
 num_interact = 3
-num_rbf = 5
+num_rbf = 10
 d_cut = 5.0
 
 model = "attention"

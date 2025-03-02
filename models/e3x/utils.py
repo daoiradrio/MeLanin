@@ -12,9 +12,9 @@ from pathlib import Path
 def prepare_data(dataset, num_train, num_valid, key):
 
     # set paths
-    xyz_path = f"{Path.home()}/MeLanin/data/AIMD/{dataset}/prod.xyz"
-    energies_path = f"{Path.home()}/MeLanin/data/AIMD/{dataset}/energies"
-    forces_path = f"{Path.home()}/MeLanin/data/AIMD/{dataset}/forces"
+    xyz_path = f"{Path.home()}/MeLanin/data/AIMD/{dataset}/trajectory.xyz"
+    energies_path = f"{Path.home()}/MeLanin/data/AIMD/{dataset}/energies.dat"
+    forces_path = f"{Path.home()}/MeLanin/data/AIMD/{dataset}/forces.dat"
 
     # read atomic numbers and coordinates
     all_mols = read(xyz_path, index=":")

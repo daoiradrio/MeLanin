@@ -11,9 +11,9 @@ from ase.io import read
 def prepare_aimd_database(dataset):
 
     # define paths
-    xyz_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/prod.xyz"
-    energies_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/energies"
-    forces_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/forces"
+    xyz_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/trajectory.xyz"
+    energies_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/energies.dat"
+    forces_path = f"/Users/dario/MeLanin/data/AIMD/{dataset}/forces.dat"
 
     # read coordinates
     all_mols = read(xyz_path, index=":")
@@ -36,11 +36,15 @@ def prepare_aimd_database(dataset):
                 all_forces[-1].append([fx, fy, fz])
             elif j >= i + num_atoms:
                 all_forces[-1] = np.array(all_forces[-1])
-                if len(all_forces) == num_mols:
-                    break
-                else:
-                    all_forces.append([])
-                    i = i + num_atoms + 5
+                #if len(all_forces) == num_mols:
+                #    break
+                #else:
+                #    all_forces.append([])
+                #    i = i + num_atoms + 5
+                all_forces.append([])
+                i = i + num_atoms + 5
+    
+    print(num_mols, len(all_forces))
 
     # add moleclues with properties to database
     atoms_list = []
@@ -130,3 +134,7 @@ def prepare_qmpc9_database(num_train, num_valid):
         property_unit_dict={"homo": "Ha"}
     )
     new_dataset.add_systems(property_list=energies_list, atoms_list=atoms_list)
+
+
+
+prepare_aimd_database("monomer")

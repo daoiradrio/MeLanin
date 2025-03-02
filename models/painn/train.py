@@ -18,13 +18,13 @@ def main():
     num_feats = 49
     num_interact = 3
     d_cut = 5.0
-    learning_rate = 0.0001
-    num_epochs = 50
+    learning_rate = 0.0005
+    num_epochs = 25
     batch_size = 64
-    num_train = 50200
+    num_train = 54000
     num_val = 5000
-    num_test = 50
-    dataset = "monomer"
+    num_test = 999
+    dataset = "tetramer"
 
     with open("hyperparameters.txt", "w") as f:
         print("representation = PaiNN", file=f)
