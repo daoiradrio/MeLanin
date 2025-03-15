@@ -44,7 +44,7 @@ def prepare_aimd_database(dataset):
                 all_forces.append([])
                 i = i + num_atoms + 5
     
-    print(num_mols, len(all_forces))
+    print(num_mols, len(all_forces), all_forces[-2])
 
     # add moleclues with properties to database
     atoms_list = []

@@ -22,10 +22,10 @@ def main():
 
     # training hyperparameters
     learning_rate = 0.001
-    num_epochs = 10
+    num_epochs = 3
     batch_size = 32
-    num_train = 10000
-    num_val = 1000
+    num_train = 1000
+    num_val = 100
     #num_test = 10
     weight_decay = 1e-4
     lr_sched_patience = 1
@@ -126,7 +126,7 @@ def main():
 
     callback = [
         spk.train.ModelCheckpoint(
-            model_path=f"{log_dir}/best_model",
+            model_path=f"{log_dir}/alpha_model",
             monitor=f"val_{QM9.alpha}_MAE",
             save_top_k=1
         )

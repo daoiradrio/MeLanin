@@ -9,6 +9,8 @@ import pytorch_lightning as pl
 import schnetpack as spk
 
 from schnetpack.datasets import QM9
+from MeLanin.models.painn.representation import PaiNN
+from MeLanin.models.painn.distances import PairwiseDistances
 
 
 
@@ -22,10 +24,10 @@ def main():
 
     # training hyperparameters
     learning_rate = 0.001
-    num_epochs = 10
+    num_epochs = 3
     batch_size = 32
-    num_train = 10000
-    num_val = 1000
+    num_train = 1000
+    num_val = 100
     #num_test = 10
     weight_decay = 1e-4
     lr_sched_patience = 1
@@ -79,7 +81,7 @@ def main():
         aggregation_mode="avg"
     )
 
-    painn = spk.representation.PaiNN(
+    painn = PaiNN(
         n_atom_basis=num_feats,
         n_interactions=num_interact,
         radial_basis=spk.nn.GaussianRBF(n_rbf=num_rbf, cutoff=d_cut),
@@ -90,7 +92,7 @@ def main():
 
     model = spk.model.NeuralNetworkPotential(
         representation=painn,
-        input_modules=[spk.atomistic.PairwiseDistances()],
+        input_modules=[PairwiseDistances()],
         output_modules=[pred_pol],
         postprocessors=[spk.transform.CastTo64()]
     )

@@ -24,7 +24,7 @@ def main():
     num_train = 54000
     num_val = 5000
     num_test = 999
-    dataset = "tetramer"
+    dataset = "monomer"
 
     with open("hyperparameters.txt", "w") as f:
         print("representation = PaiNN", file=f)
