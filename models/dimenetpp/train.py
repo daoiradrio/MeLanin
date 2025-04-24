@@ -25,11 +25,11 @@ def main():
     num_out = 1
     num_steps = 3
     interact_embed_size = 32
-    interact_basis_embed_size = 8
+    interact_basis_embed_size = 16
     out_embed_size = 128
     num_spherical = 7
     num_radial = 6
-    d_cut = 7.5
+    d_cut = 5.0
 
     # training hyperparameters
     dataset = "qm9"

@@ -42,7 +42,7 @@ class NeuralNetwork(L.LightningModule):
         #self.lr_reduce_patience = lr_reduce_patience
         #self.lr_recuce_threshold = lr_reduce_threshold
 
-        self.max_num_train_steps = num_train / batch_size * num_epochs
+        self.max_num_decay_steps = (num_train / batch_size * num_epochs) - num_warmup_steps
 
         self.model = DimeNetPlusPlus(
             hidden_channels=num_hidden_channels,
@@ -70,7 +70,7 @@ class NeuralNetwork(L.LightningModule):
             if step < self.num_warmup_steps:
                 return float(step) / float(self.num_warmup_steps)
             decay_step = step - self.num_warmup_steps
-            return torch.exp(-self.lr_decay_rate * decay_step / self.max_num_train_steps)
+            return torch.exp(-self.lr_decay_rate * decay_step / self.max_num_decay_steps)
 
         lr_scheduler = torch.optim.lr_scheduler.LambdaLR(
             optimizer=optimizer,
