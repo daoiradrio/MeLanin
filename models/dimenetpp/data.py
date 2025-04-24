@@ -2,7 +2,8 @@ import os
 import torch
 
 import pandas as pd
-import pytorch_lightning as pl
+#import pytorch_lightning as pl
+import lightning as L
 
 from ase import Atoms
 #from ase.neighborlist import neighbor_list
@@ -14,7 +15,7 @@ from torch_geometric.datasets import QM9
 
 
 
-class QM9DataModule(pl.LightningDataModule):
+class QM9DataModule(L.LightningDataModule):
 
     def __init__(self, num_train, num_valid, batch_size, d_cut):
         super().__init__()
@@ -57,7 +58,7 @@ class QM9DataModule(pl.LightningDataModule):
         
 
 
-class OE62DataModule(pl.LightningDataModule):
+class OE62DataModule(L.LightningDataModule):
 
     def __init__(self, num_train, num_valid, batch_size, d_cut):
         super().__init__()

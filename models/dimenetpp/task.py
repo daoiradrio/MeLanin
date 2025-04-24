@@ -1,13 +1,13 @@
 import torch
 
-import pytorch_lightning as pl
+import lightning as L
 import torch.nn.functional as F
 
 from MeLanin.models.dimenetpp.nn import DimeNetPlusPlus
 
 
 
-class NeuralNetwork(pl.LightningModule):
+class NeuralNetwork(L.LightningModule):
 
     def __init__(
         self,
@@ -22,6 +22,11 @@ class NeuralNetwork(pl.LightningModule):
         d_cut,
         learning_rate,
         weight_decay,
+        num_warmup_steps,
+        lr_decay_rate,
+        #lr_reduce_factor,
+        #lr_reduce_patience,
+        #lr_reduce_threshold,
         num_epochs,
         batch_size,
         num_train,
@@ -31,6 +36,13 @@ class NeuralNetwork(pl.LightningModule):
 
         self.learning_rate = learning_rate
         self.weight_decay = weight_decay
+        self.num_warmup_steps = num_warmup_steps
+        self.lr_decay_rate = torch.tensor(lr_decay_rate)
+        #self.lr_reduce_factor = lr_reduce_factor
+        #self.lr_reduce_patience = lr_reduce_patience
+        #self.lr_recuce_threshold = lr_reduce_threshold
+
+        self.max_num_train_steps = num_train / batch_size * num_epochs
 
         self.model = DimeNetPlusPlus(
             hidden_channels=num_hidden_channels,
@@ -52,7 +64,20 @@ class NeuralNetwork(pl.LightningModule):
     
 
     def configure_optimizers(self):
-        return torch.optim.AdamW(params=self.model.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay)
+        optimizer = torch.optim.AdamW(params=self.model.parameters(), lr=self.learning_rate, weight_decay=self.weight_decay)
+
+        def warmup_then_exp(step):
+            if step < self.num_warmup_steps:
+                return float(step) / float(self.num_warmup_steps)
+            decay_step = step - self.num_warmup_steps
+            return torch.exp(-self.lr_decay_rate * decay_step / self.max_num_train_steps)
+
+        lr_scheduler = torch.optim.lr_scheduler.LambdaLR(
+            optimizer=optimizer,
+            lr_lambda=warmup_then_exp
+        )
+
+        return {"optimizer": optimizer, "lr_scheduler": {"scheduler": lr_scheduler, "interval": "step"}}
     
 
     def training_step(self, batch, batch_idx):
@@ -64,6 +89,7 @@ class NeuralNetwork(pl.LightningModule):
         y_pred = y_pred.squeeze(-1)
         loss = F.mse_loss(y_pred, y)
         self.log(name="train_loss", value=loss, batch_size=batch_seg[-1].item()+1)
+        self.log(name="lr", value=self.optimizers().param_groups[0]["lr"], on_step=True)
         return loss
 
 

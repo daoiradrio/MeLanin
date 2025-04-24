@@ -1,6 +1,6 @@
 import os
 
-import pytorch_lightning as pl
+import lightning as L
 
 from MeLanin.models.dimenetpp.data import OE62DataModule, QM9DataModule
 from MeLanin.models.dimenetpp.task import NeuralNetwork
@@ -10,24 +10,40 @@ from MeLanin.models.dimenetpp.task import NeuralNetwork
 def main():
     
     # model hyperparameters
-    num_hidden_channels = 16
+    '''
+    num_hidden_channels = 64
     num_out = 1
     num_steps = 3
-    interact_embed_size = 8
-    interact_basis_embed_size = 16
-    out_embed_size = 16
-    num_spherical = 6
-    num_radial = 10
+    interact_embed_size = 32
+    interact_basis_embed_size = 8
+    out_embed_size = 128
+    num_spherical = 7
+    num_radial = 6
+    d_cut = 7.5
+    '''
+    num_hidden_channels = 64
+    num_out = 1
+    num_steps = 3
+    interact_embed_size = 32
+    interact_basis_embed_size = 8
+    out_embed_size = 128
+    num_spherical = 7
+    num_radial = 6
     d_cut = 7.5
 
     # training hyperparameters
     dataset = "qm9"
-    learning_rate = 0.0005
+    learning_rate = 0.01
     weight_decay = 0.001
-    num_epochs = 20
-    batch_size = 32
-    num_train = 15000
-    num_valid = 1000
+    num_warmup_steps = 10
+    lr_decay_rate = 10.0
+    #lr_reduce_factor = 0.5
+    #lr_reduce_patience = 2
+    #lr_reduce_threshold = 0.001
+    num_epochs = 25
+    batch_size = 16#32
+    num_train = 110000
+    num_valid = 11000
 
     # prepare log directory
     log_dir = f"{os.getcwd()}/dimenet_logs"
@@ -63,6 +79,11 @@ def main():
         d_cut=d_cut,
         learning_rate=learning_rate,
         weight_decay=weight_decay,
+        num_warmup_steps=num_warmup_steps,
+        lr_decay_rate=lr_decay_rate,
+        #lr_reduce_factor=lr_reduce_factor,
+        #lr_reduce_patience=lr_reduce_patience,
+        #lr_reduce_threshold=lr_reduce_threshold,
         num_epochs=num_epochs,
         batch_size=batch_size,
         num_train=num_train,
@@ -70,13 +91,13 @@ def main():
     )
 
     # prepare trainer
-    trainer = pl.Trainer(
+    trainer = L.Trainer(
         accelerator="cpu",
         default_root_dir=log_dir,
         max_epochs=num_epochs,
         log_every_n_steps=1,
-        logger=pl.loggers.CSVLogger(save_dir=log_dir),
-        callbacks=pl.callbacks.ModelCheckpoint(
+        logger=L.pytorch.loggers.csv_logs.CSVLogger(save_dir=log_dir),
+        callbacks=L.pytorch.callbacks.ModelCheckpoint(
             filename=f"{log_dir}/best_model",
             monitor="valid_loss",
             save_top_k=1
