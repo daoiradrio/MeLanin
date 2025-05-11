@@ -7,10 +7,11 @@ from MeLanin.models.dimenetpp.nn import DimeNetPlusPlus
 
 
 
-class NeuralNetwork(L.LightningModule):
+class TrainTask(L.LightningModule):
 
     def __init__(
         self,
+        neural_network,
         num_hidden_channels,
         num_out,
         num_steps,
@@ -44,19 +45,9 @@ class NeuralNetwork(L.LightningModule):
 
         self.max_num_decay_steps = int((num_train / batch_size * num_epochs) - num_warmup_steps)
 
-        self.model = DimeNetPlusPlus(
-            hidden_channels=num_hidden_channels,
-            out_channels=num_out,
-            num_blocks=num_steps,
-            int_emb_size=interact_embed_size,
-            basis_emb_size=interact_basis_embed_size,
-            out_emb_channels=out_embed_size,
-            num_spherical=num_spherical,
-            num_radial=num_radial,
-            cutoff=d_cut
-        )
+        self.model = neural_network
 
-        self.save_hyperparameters()
+        #self.save_hyperparameters()
     
 
     def forward(self, nuclear_charges, positions, batch_seg=None):
