@@ -24,7 +24,7 @@ def main():
     '''
     num_hidden_channels = 128
     num_out = 1
-    num_steps = 3
+    num_steps = 2
     interact_embed_size = 64
     interact_basis_embed_size = 32
     out_embed_size = 128
