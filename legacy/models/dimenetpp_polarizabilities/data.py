@@ -61,3 +61,15 @@ class QM9DataModule:
 
         self.train_dataset = QM9Dataset(num_train, train_data)
         self.val_dataset = QM9Dataset(num_val, val_data)
+
+
+
+data = QM9DataModule(num_train=120000, num_val=12000)
+
+all_alphas = []
+for i in range(120000):
+    N, Z, R, alpha = data.train_dataset[i]
+    all_alphas.append(alpha)
+all_alphas = torch.tensor(all_alphas)
+
+print(torch.mean(all_alphas), torch.std(all_alphas), torch.max(all_alphas), torch.min(all_alphas))

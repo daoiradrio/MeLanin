@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "MeLanin"
+version = "0.1.0"
+description = "Machine learning for Melanin modelling taken to the next level"
+dependencies = [
+  "schnetpack"
+]
+
+[tool.setuptools]
+packages = [
+  "melanin",
+  "melanin.data",
+  "melanin.models",
+  "melanin.models.schnet",
+  "melanin.models.painn",
+  "melanin.models.visnet"
+]

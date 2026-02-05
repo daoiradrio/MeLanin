@@ -1,0 +1,10 @@
+__pycache__
+MeLanin.egg-info
+*.dat
+*.out
+*.xyz
+*_logs
+*.db
+*.npz
+*.lock
+qm9tut
