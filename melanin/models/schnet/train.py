@@ -4,6 +4,8 @@ import torchmetrics
 
 import schnetpack as spk
 import pytorch_lightning as pl
+import torch.nn as nn
+import numpy as np
 
 from melanin.data.utils import prepare_aimd_database
 from omegaconf import OmegaConf
@@ -13,6 +15,14 @@ from omegaconf import OmegaConf
 def main():
 
     cfg = OmegaConf.load(os.path.join(os.getcwd(), "config.yaml"))
+
+    atomrefs = torch.from_numpy(
+        np.loadtxt(
+            "/Users/dario/MeLanin/assets/single_atom_energies/atomrefs.dat",
+            usecols=(1,),
+            dtype=np.float64
+        )
+    )
 
     if os.path.exists(f"{cfg.data.dataset}.db") is False:
         prepare_aimd_database(cfg.data.dataset)
@@ -25,10 +35,14 @@ def main():
         distance_unit="Ang",
         transforms=[
             spk.transform.ASENeighborList(cutoff=cfg.model.cutoff),
-            spk.transform.RemoveOffsets("energy", remove_mean=True, remove_atomrefs=False),
+            spk.transform.RemoveOffsets(
+                "energy",
+                remove_atomrefs=True,
+                atomrefs=atomrefs
+            ),
             spk.transform.CastTo32()
         ],
-        num_workers=4 if cfg.training.device == "cuda" else 1,
+        num_workers=4 if cfg.training.device == "cuda" else 0,
         pin_memory=True if cfg.training.device == "cuda" else False
     )
     melanin_data.prepare_data()
@@ -53,14 +67,18 @@ def main():
         radial_basis=spk.nn.GaussianRBF(n_rbf=cfg.model.num_rbf, cutoff=cfg.model.cutoff),
         cutoff_fn=spk.nn.CosineCutoff(cfg.model.cutoff),
         activation=torch.nn.SiLU(),
-        n_filters=1
+        n_filters=1,
+        nuclear_embedding=nn.Embedding(11, cfg.model.num_feats)
     )
 
     model = spk.model.NeuralNetworkPotential(
         representation=schnet,
         input_modules=[spk.atomistic.PairwiseDistances()],
         output_modules=[pred_energy, pred_forces],
-        postprocessors=[spk.transform.CastTo64()]
+        postprocessors=[
+            spk.transform.CastTo64(),
+            spk.transform.AddOffsets("energy", atomrefs=atomrefs)
+        ]
     )
 
     output_energy = spk.task.ModelOutput(

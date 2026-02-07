@@ -1,0 +1,1 @@
+from melanin.models.visnet.visnet import create_model

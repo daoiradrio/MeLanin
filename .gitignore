@@ -8,3 +8,4 @@ MeLanin.egg-info
 *.npz
 *.lock
 qm9tut
+*_data
