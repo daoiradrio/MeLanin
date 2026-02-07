@@ -1,0 +1,32 @@
+# URL: https://cp2k-basis.pierrebeaujean.net/api/pseudopotentials/GTH-PBE/data?elements=H,C,N,O
+# BUILD: 06/08/2024 @ 14:19
+# FETCHED: 10/01/2025 @ 20:02
+# ---
+# H [0|1s]
+# SOURCE: https://github.com/cp2k/cp2k/raw/ac0226eb549c7ef1ea50d0597d545f29d4c8fc87/data/POTENTIAL_UZH#L985
+H  GTH-PBE-q1 GTH-GGA-q1
+1 0 0 0
+      0.20059317   2    -4.17806832     0.72440924
+     0
+# C [2|2s2p]
+# SOURCE: https://github.com/cp2k/cp2k/raw/ac0226eb549c7ef1ea50d0597d545f29d4c8fc87/data/POTENTIAL_UZH#L1025
+C  GTH-PBE-q4 GTH-GGA-q4
+2 2 0 0
+      0.33855480   2    -8.80455195     1.33837678
+     1
+      0.30260968   1     9.62286250
+# N [2|2s3p]
+# SOURCE: https://github.com/cp2k/cp2k/raw/ac0226eb549c7ef1ea50d0597d545f29d4c8fc87/data/POTENTIAL_UZH#L1031
+N  GTH-PBE-q5 GTH-GGA-q5
+2 3 0 0
+      0.28382600   2   -12.41517350     1.86813618
+     1
+      0.25541755   1    13.63124870
+# O [2|2s4p]
+# SOURCE: https://github.com/cp2k/cp2k/raw/ac0226eb549c7ef1ea50d0597d545f29d4c8fc87/data/POTENTIAL_UZH#L1037
+O  GTH-PBE-q6 GTH-GGA-q6
+2 4 0 0
+      0.24446328   2   -16.67548222     2.48908598
+     1
+      0.22097111   1    18.33446866
+
