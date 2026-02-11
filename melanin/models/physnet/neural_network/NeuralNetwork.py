@@ -1,9 +1,9 @@
-import tensorflow as tf
-from melanin.models.physnet.layers.RBFLayer import *
-from melanin.models.physnet.layers.InteractionBlock import *
-from melanin.models.physnet.layers.OutputBlock      import *
-from melanin.models.physnet.activation_fn import *
-from melanin.models.physnet.grimme_d3.grimme_d3 import *
+import tensorflow.compat.v1 as tf
+from melanin.models.physnet.neural_network.layers.RBFLayer import *
+from melanin.models.physnet.neural_network.layers.InteractionBlock import *
+from melanin.models.physnet.neural_network.layers.OutputBlock      import *
+from melanin.models.physnet.neural_network.activation_fn import *
+from melanin.models.physnet.neural_network.grimme_d3.grimme_d3 import *
 
 def softplus_inverse(x):
     '''numerically stable inverse of softplus transform'''

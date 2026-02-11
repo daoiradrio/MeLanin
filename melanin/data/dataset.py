@@ -17,7 +17,7 @@ np.random.seed(42)
 
 class MelaninDataset(Dataset):
 
-    def __init__(self, num_samples, N, Z, R, E, F):
+    def __init__(self, num_samples, N, Z, R, E, F, Q, Qa):
         super().__init__()
         self.num_samples = num_samples
         self.N = N
@@ -25,6 +25,8 @@ class MelaninDataset(Dataset):
         self.R = R
         self.E = E
         self.F = F
+        self.Q = Q
+        self.Qa = Qa
         
 
     def __len__(self):
@@ -37,7 +39,9 @@ class MelaninDataset(Dataset):
         R_sample = self.R[i, :, :]
         E_sample = self.E[i, :]
         F_sample = self.F[i, :, :]
-        return N_sample, Z_sample, R_sample, E_sample, F_sample
+        Q_sample = self.Q[i, :]
+        Qa_sample = self.Qa[i, :]
+        return N_sample, Z_sample, R_sample, E_sample, F_sample, Q_sample, Qa_sample
 
 
 
@@ -67,20 +71,28 @@ class MelaninDatamodule(torch.nn.Module):
         R_train = torch.load(os.path.join(train_path, "R.pt"))
         E_train = torch.load(os.path.join(train_path, f"E.pt"))
         F_train = torch.load(os.path.join(train_path, f"F.pt"))
+        Q_train = torch.load(os.path.join(train_path, "Q.pt"))
+        Qa_train = torch.load(os.path.join(train_path, "Qa.pt"))
+
         N_val = torch.load(os.path.join(val_path, "N.pt"))
         Z_val = torch.load(os.path.join(val_path, "Z.pt"))
         R_val = torch.load(os.path.join(val_path, "R.pt"))
         E_val = torch.load(os.path.join(val_path, f"E.pt"))
         F_val = torch.load(os.path.join(val_path, f"F.pt"))
+        Q_val = torch.load(os.path.join(val_path, "Q.pt"))
+        Qa_val = torch.load(os.path.join(val_path, "Qa.pt"))
+
         N_test = torch.load(os.path.join(test_path, "N.pt"))
         Z_test = torch.load(os.path.join(test_path, "Z.pt"))
         R_test = torch.load(os.path.join(test_path, "R.pt"))
         E_test = torch.load(os.path.join(test_path, f"E.pt"))
         F_test = torch.load(os.path.join(test_path, f"F.pt"))
+        Q_test = torch.load(os.path.join(test_path, "Q.pt"))
+        Qa_test = torch.load(os.path.join(test_path, "Qa.pt"))
 
-        self.train_dataset = MelaninDataset(num_train, N_train, Z_train, R_train, E_train, F_train)
-        self.val_dataset = MelaninDataset(num_val, N_val, Z_val, R_val, E_val, F_val)
-        self.test_dataset = MelaninDataset(num_test, N_test, Z_test, R_test, E_test, F_test)
+        self.train_dataset = MelaninDataset(num_train, N_train, Z_train, R_train, E_train, F_train, Q_train, Qa_train)
+        self.val_dataset = MelaninDataset(num_val, N_val, Z_val, R_val, E_val, F_val, Q_val, Qa_val)
+        self.test_dataset = MelaninDataset(num_test, N_test, Z_test, R_test, E_test, F_test, Q_test, Qa_test)
 
 
     def _prepare_data(self, data_path, dataset, num_train, num_val, num_test):
@@ -88,6 +100,7 @@ class MelaninDatamodule(torch.nn.Module):
         xyz_path = f"/Users/dario/MeLanin/assets/AIMD/{dataset}/trajectory.xyz"
         energies_path = f"/Users/dario/MeLanin/assets/AIMD/{dataset}/energies.dat"
         forces_path = f"/Users/dario/MeLanin/assets/AIMD/{dataset}/forces.dat"
+        charges_path = f"/Users/dario/MeLanin/assets/AIMD/{dataset}/charges.dat"
 
         # read coordinates
         all_mols = read(xyz_path, index=":")
@@ -165,20 +178,26 @@ class MelaninDatamodule(torch.nn.Module):
         Z = []
         R = []
         F = []
-        for mol, forces in zip(all_mols, all_forces):
+        Q = []
+        Qa = []
+        for mol, forces, charges, total_charge in zip(all_mols, all_forces, all_charges, all_total_charges):
             z = torch.tensor(mol.get_atomic_numbers(), dtype=torch.long)
             r = torch.tensor(mol.get_positions(), dtype=torch.float32)
             f = torch.tensor(forces, dtype=torch.float32)
+            q = torch.tensor(total_charge, dtype=torch.float32)
+            qa = torch.tensor(charges, dtype=torch.float32)
             Z.append(z)
             R.append(r)
             F.append(f)
+            Q.append(q)
+            Qa.append(qa)
 
         Z = torch.stack(Z, dim=0)
         R = torch.stack(R, dim=0)
-        E = torch.tensor(all_energies, dtype=torch.float32).reshape(-1, 1)
+        E = torch.tensor(all_energies).reshape(-1, 1)
         F = torch.stack(F, dim=0)
-        Q = torch.tensor(all_total_charges, dtype=torch.float32).reshape(-1, 1)
-        Qa = torch.stack(all_charges, dim=0)
+        Q = torch.stack(Q, dim=0).reshape(-1, 1)
+        Qa = torch.stack(Qa, dim=0)
 
         indices = np.random.permutation(num_mols)
         train_idx = indices[:num_train]
@@ -222,14 +241,16 @@ class MelaninDatamodule(torch.nn.Module):
 
     def collate_fn(self, batch):
         curr_batch_size = len(batch)
-        N, Z, R, E, F = zip(*batch)
+        N, Z, R, E, F, Q, Qa = zip(*batch)
         N = torch.concatenate(N)
         Z = torch.concatenate(Z)
         R = torch.concatenate(R)
         E = torch.concatenate(E).reshape(-1, 1)
         F = torch.concatenate(F)
+        Q = torch.concatenate(Q).reshape(-1, 1)
+        Qa = torch.concatenate(Qa)
         B = torch.repeat_interleave(
             torch.arange(start=0, end=curr_batch_size, step=1),
             repeats=N
         )
-        return {"z": Z, "pos": R, "batch": B}, N, E, F
+        return {"z": Z, "pos": R, "batch": B}, N, E, F, Q, Qa

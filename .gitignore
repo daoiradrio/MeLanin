@@ -9,3 +9,5 @@ MeLanin.egg-info
 *.lock
 qm9tut
 *_data
+*.log
+*keep1.0

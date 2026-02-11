@@ -1,7 +1,7 @@
-import tensorflow as tf
+import tensorflow.compat.v1 as tf
 import numpy as np
-from melanin.models.physnet.layers.NeuronLayer import *
-from melanin.models.physnet.layers.DenseLayer import *
+from .NeuronLayer import *
+from .DenseLayer import *
 
 #inverse softplus transformation
 def softplus_inverse(x):

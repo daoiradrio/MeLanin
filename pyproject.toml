@@ -17,5 +17,14 @@ packages = [
   "melanin.models",
   "melanin.models.schnet",
   "melanin.models.painn",
-  "melanin.models.visnet"
+  "melanin.models.visnet",
+  "melanin.models.physnet",
+  "melanin.models.physnet.neural_network",
+  "melanin.models.physnet.neural_network.grimme_d3",
+  "melanin.models.physnet.neural_network.grimme_d3.tables",
+  "melanin.models.physnet.neural_network.layers",
+  "melanin.models.physnet.training",
+  "melanin.models.spookynet",
+  "melanin.models.spookynet.modules",
+  "melanin.models.spookynet.modules.d4data",
 ]

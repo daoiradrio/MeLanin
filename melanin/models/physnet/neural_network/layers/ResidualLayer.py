@@ -1,7 +1,7 @@
-import tensorflow as tf
+import tensorflow.compat.v1 as tf
 import numpy as np
-from melanin.models.physnet.layers.NeuronLayer import *
-from melanin.models.physnet.layers.DenseLayer import *
+from .NeuronLayer import *
+from .DenseLayer import *
 
 class ResidualLayer(NeuronLayer):
     def __str__(self):

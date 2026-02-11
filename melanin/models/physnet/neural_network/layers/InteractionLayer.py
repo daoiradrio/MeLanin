@@ -1,9 +1,9 @@
-import tensorflow as tf
+import tensorflow.compat.v1 as tf
 import numpy as np
-from melanin.models.physnet.layers.RBFLayer import *
-from melanin.models.physnet.layers.NeuronLayer import *
-from melanin.models.physnet.layers.DenseLayer import *
-from melanin.models.physnet.layers.ResidualLayer import *
+from .RBFLayer import *
+from .NeuronLayer import *
+from .DenseLayer import *
+from .ResidualLayer import *
 
 class InteractionLayer(NeuronLayer):
     def __str__(self):

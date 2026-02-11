@@ -1,7 +1,7 @@
-import tensorflow as tf
+import tensorflow.compat.v1 as tf
 import numpy as np
-from melanin.models.physnet.layers.NeuronLayer import *
-from melanin.models.physnet.layers.util import *
+from .NeuronLayer import *
+from .util import *
 
 class DenseLayer(NeuronLayer):
     def __str__(self):

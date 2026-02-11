@@ -1,5 +1,3 @@
-import tensorflow as tf
-
 ''' parent class for all neuron layers '''
 class NeuronLayer:
     def __str__(self):

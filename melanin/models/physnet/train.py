@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-import tensorflow as tf
+import tensorflow.compat.v1 as tf
+tf.disable_v2_behavior()
 import numpy as np
 import os
 import sys
@@ -44,7 +45,7 @@ parser.add_argument("--num_valid", type=int,   help="number of validation sample
 parser.add_argument("--seed", default=42, type=int,   help="seed for splitting dataset into training/validation/test")
 parser.add_argument("--max_steps", type=int,   help="maximum number of training steps")
 parser.add_argument("--learning_rate", default=0.001, type=float, help="learning rate used by the optimizer")
-parser.add_argument("--max_norm", default=1000.0, type=float, help="max norm for gradient clipping")
+parser.add_argument("--max_norm", default=100.0, type=float, help="max norm for gradient clipping")
 parser.add_argument("--ema_decay", default=0.999, type=float, help="exponential moving average decay used by the trainer")
 parser.add_argument("--keep_prob", default=1.0, type=float, help="keep probability for dropout regularization of rbf layer")
 parser.add_argument("--l2lambda", type=float, help="lambda multiplier for l2 loss (regularization)")
@@ -53,9 +54,9 @@ parser.add_argument("--decay_steps", type=int, help="decay the learning rate eve
 parser.add_argument("--decay_rate", type=float, help="factor with which the learning rate gets multiplied by every decay_steps steps")
 parser.add_argument("--batch_size", type=int, help="batch size used per training step")
 parser.add_argument("--valid_batch_size", type=int, help="batch size used for going through validation_set")
-parser.add_argument('--force_weight',  default=52.91772105638412, type=float, help="this defines the force contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
-parser.add_argument('--charge_weight', default=14.399645351950548, type=float, help="this defines the charge contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
-parser.add_argument('--dipole_weight', default=27.211386024367243, type=float, help="this defines the dipole contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
+parser.add_argument('--force_weight',  default=1.0, type=float, help="this defines the force contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
+parser.add_argument('--charge_weight', default=1.0, type=float, help="this defines the charge contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
+parser.add_argument('--dipole_weight', default=0.0, type=float, help="this defines the dipole contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
 parser.add_argument('--summary_interval', type=int, help="write a summary every N steps")
 parser.add_argument('--validation_interval', type=int, help="check performance on validation set every N steps")
 parser.add_argument('--save_interval', type=int, help="save progress every N steps")
@@ -267,15 +268,15 @@ if os.path.isfile(best_loss_file):
     best_drmse  = loss_file["drmse"].item()
     best_step   = loss_file["step"].item()
 else:
-    best_loss  = np.Inf #initialize best loss to infinity
-    best_emae  = np.Inf
-    best_ermse = np.Inf
-    best_fmae  = np.Inf
-    best_frmse = np.Inf
-    best_qmae  = np.Inf
-    best_qrmse = np.Inf
-    best_dmae  = np.Inf
-    best_drmse = np.Inf
+    best_loss  = np.inf #initialize best loss to infinity
+    best_emae  = np.inf
+    best_ermse = np.inf
+    best_fmae  = np.inf
+    best_frmse = np.inf
+    best_qmae  = np.inf
+    best_qrmse = np.inf
+    best_dmae  = np.inf
+    best_drmse = np.inf
     best_step  = 0.
     np.savez(best_loss_file, loss=best_loss, emae=best_emae,   ermse=best_ermse, 
                                              fmae=best_fmae,   frmse=best_frmse, 
@@ -384,26 +385,26 @@ with tf.Session() as sess:
                     best_emae   = results["energy_mae_valid"]
                     best_ermse  = results["energy_rmse_valid"]
                 else:
-                    best_emae  = np.Inf
-                    best_ermse = np.Inf
+                    best_emae  = np.inf
+                    best_ermse = np.inf
                 if data.F is not None:
                     best_fmae   = results["forces_mae_valid"]
                     best_frmse  = results["forces_rmse_valid"]
                 else:
-                    best_fmae  = np.Inf
-                    best_frmse = np.Inf
+                    best_fmae  = np.inf
+                    best_frmse = np.inf
                 if data.Q is not None:
                     best_qmae   = results["charge_mae_valid"]
                     best_qrmse  = results["charge_rmse_valid"]
                 else:
-                    best_qmae  = np.Inf
-                    best_qrmse = np.Inf
+                    best_qmae  = np.inf
+                    best_qrmse = np.inf
                 if data.D is not None:
                     best_dmae   = results["dipole_mae_valid"]
                     best_drmse  = results["dipole_rmse_valid"]
                 else:
-                    best_dmae  = np.Inf
-                    best_drmse = np.Inf
+                    best_dmae  = np.inf
+                    best_drmse = np.inf
                 best_step = step
                 np.savez(best_loss_file, loss=best_loss, emae=best_emae,   ermse=best_ermse, 
                                          fmae=best_fmae,   frmse=best_frmse, 

@@ -4,6 +4,7 @@ obtained from: https://github.com/taki0112/AMSGrad-Tensorflow
 author: Junho Kim
 """
 
+import tensorflow.compat.v1 as tf
 from tensorflow.python.framework import ops
 from tensorflow.python.ops import control_flow_ops
 from tensorflow.python.ops import math_ops
@@ -37,8 +38,8 @@ class AMSGrad(optimizer.Optimizer):
 
         if create_new:
             with ops.colocate_with(first_var):
-                self._beta1_power = variable_scope.variable(self._beta1, name="beta1_power", trainable=False)
-                self._beta2_power = variable_scope.variable(self._beta2, name="beta2_power", trainable=False)
+                self._beta1_power = tf.Variable(self._beta1, name="beta1_power", trainable=False)
+                self._beta2_power = tf.Variable(self._beta2, name="beta2_power", trainable=False)
         # Create slots for the first and second moments.
         for v in var_list :
             self._zeros_slot(v, "m", self._name)

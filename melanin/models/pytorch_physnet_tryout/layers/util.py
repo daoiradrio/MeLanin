@@ -1,4 +1,3 @@
-import tensorflow as tf
 import numpy as np
 
 #generates a random square orthogonal matrix of dimension dim
@@ -57,8 +56,8 @@ def reduce_var(x, axis=None, keepdims=False):
     # Returns
         A tensor with the variance of elements of `x`.
     """
-
-    m = tf.reduce_mean(x, axis=axis, keep_dims=True)
-    devs_squared = tf.square(x - m)
-    return tf.reduce_mean(devs_squared, axis=axis, keep_dims=keepdims)
+    import torch
+    m = torch.mean(x, dim=axis, keepdim=True)
+    devs_squared = torch.square(x - m)
+    return torch.mean(devs_squared, dim=axis, keepdim=keepdims)
 

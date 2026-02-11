@@ -1,7 +1,7 @@
-import tensorflow as tf
-from melanin.models.physnet.layers.NeuronLayer      import *
-from melanin.models.physnet.layers.InteractionLayer import *
-from melanin.models.physnet.layers.ResidualLayer    import *
+import tensorflow.compat.v1 as tf
+from .NeuronLayer      import *
+from .InteractionLayer import *
+from .ResidualLayer    import *
 
 class InteractionBlock(NeuronLayer):
     def __str__(self):
