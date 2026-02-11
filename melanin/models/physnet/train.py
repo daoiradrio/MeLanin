@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import tensorflow.compat.v1 as tf
 tf.disable_v2_behavior()
 import numpy as np
@@ -321,6 +320,10 @@ with tf.Session() as sess:
 
     #initialize variables
     tf.global_variables_initializer().run()
+    
+    #print total number of trainable parameters
+    total_parameters = np.sum([np.prod(v.get_shape().as_list()) for v in tf.trainable_variables()])
+    print(f"Total trainable parameters: {total_parameters:,}")
 
     #restore latest checkpoint
     checkpoint = tf.train.latest_checkpoint(log_dir)

@@ -192,13 +192,13 @@ class MelaninDatamodule(torch.nn.Module):
             Q.append(q)
             Qa.append(qa)
 
-        Z = torch.stack(Z, dim=0)
-        R = torch.stack(R, dim=0)
-        E = torch.tensor(all_energies).reshape(-1, 1)
-        F = torch.stack(F, dim=0)
-        Q = torch.stack(Q, dim=0).reshape(-1, 1)
-        Qa = torch.stack(Qa, dim=0)
-
+        Z = torch.stack(Z, dim=0).to(dtype=torch.long)
+        R = torch.stack(R, dim=0).to(dtype=torch.float32)
+        E = torch.tensor(all_energies, dtype=torch.float32).reshape(-1, 1)
+        F = torch.stack(F, dim=0).to(dtype=torch.float32)
+        Q = torch.stack(Q, dim=0).to(dtype=torch.float32).reshape(-1, 1)
+        Qa = torch.stack(Qa, dim=0).to(dtype=torch.float32)
+        
         indices = np.random.permutation(num_mols)
         train_idx = indices[:num_train]
         val_idx = indices[num_train:num_train + num_val]

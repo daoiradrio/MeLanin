@@ -108,7 +108,7 @@ def main():
         val_mse = 0
         val_mae = 0
         model.train()
-        for i, (data, N, E, F) in tqdm(enumerate(train_dataloader), total=num_train_batches, leave=False):
+        for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(train_dataloader), total=num_train_batches, leave=False):
             data["z"] = data["z"].to(torch.device(cfg.training.device))
             data["pos"] = data["pos"].to(torch.device(cfg.training.device))
             data["batch"] = data["batch"].to(torch.device(cfg.training.device))
@@ -130,7 +130,7 @@ def main():
             train_mae += (mae.detach() - train_mae) / (i + 1)
             optimizer.step()
         model.eval()
-        for i, (data, N, E, F) in tqdm(enumerate(val_dataloader), total=num_val_batches, leave=False):
+        for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(val_dataloader), total=num_val_batches, leave=False):
             data["z"] = data["z"].to(torch.device(cfg.training.device))
             data["pos"] = data["pos"].to(torch.device(cfg.training.device))
             data["batch"] = data["batch"].to(torch.device(cfg.training.device))
@@ -163,7 +163,7 @@ def main():
     num_test_batches = ceil(cfg.data.num_test / cfg.training.batch_size)
     test_mse = 0
     test_mae = 0
-    for i, (data, N, E, F) in tqdm(enumerate(test_dataloader), total=num_test_batches, leave=False):
+    for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(test_dataloader), total=num_test_batches, leave=False):
         data["z"] = data["z"].to(torch.device(cfg.training.device))
         data["pos"] = data["pos"].to(torch.device(cfg.training.device))
         data["batch"] = data["batch"].to(torch.device(cfg.training.device))
