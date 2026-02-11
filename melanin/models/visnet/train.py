@@ -117,16 +117,13 @@ def main():
             data["pos"].requires_grad_(True)
             optimizer.zero_grad()
             E_pred, F_pred = model(data)
-
             F_diff = (F_pred - F)**2
             F_sample_mse = F_diff.mean(dim=-1)
             F_batch_mse = torch.zeros(cfg.training.batch_size, device=F_sample_mse.device)
             F_batch_mse.index_add_(0, data["batch"], F_sample_mse)
-
             F_mse = (F_batch_mse / N).mean()
-
             mae = mae_fn(E_pred, E)
-            mse = mse_fn(E_pred, E)
+            mse = mse_fn(E_pred, E) + F_mse
             mse.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=100.0)
             train_mse += (mse.detach() - train_mse) / (i + 1)
@@ -141,8 +138,13 @@ def main():
             F = F.to(torch.device(cfg.training.device))
             data["pos"].requires_grad_(True)
             E_pred, F_pred = model(data)
+            F_diff = (F_pred - F)**2
+            F_sample_mse = F_diff.mean(dim=-1)
+            F_batch_mse = torch.zeros(cfg.training.batch_size, device=F_sample_mse.device)
+            F_batch_mse.index_add_(0, data["batch"], F_sample_mse)
+            F_mse = (F_batch_mse / N).mean()
             mae = mae_fn(E_pred, E)
-            mse = mse_fn(E_pred, E)
+            mse = mse_fn(E_pred, E) + F_mse
             val_mse += (mse - val_mse) / (i + 1)
             val_mae += (mae - val_mae) / (i + 1)
         if epoch < cfg.training.num_warmup_epochs:
@@ -169,8 +171,13 @@ def main():
         F = F.to(torch.device(cfg.training.device))
         data["pos"].requires_grad_(True)
         E_pred, F_pred = model(data)
+        F_diff = (F_pred - F)**2
+        F_sample_mse = F_diff.mean(dim=-1)
+        F_batch_mse = torch.zeros(cfg.training.batch_size, device=F_sample_mse.device)
+        F_batch_mse.index_add_(0, data["batch"], F_sample_mse)
+        F_mse = (F_batch_mse / N).mean()
         mae = mae_fn(E_pred, E)
-        mse = mse_fn(E_pred, E)
+        mse = mse_fn(E_pred, E) + F_mse
         test_mse += (mse - test_mse) / (i + 1)
         test_mae += (mae - test_mae) / (i + 1)
     print()

@@ -108,10 +108,11 @@ class MelaninDatamodule(torch.nn.Module):
         all_energies = np.loadtxt(energies_path, skiprows=1, usecols=4, max_rows=num_mols) - atomref_energy
 
         # read forces
+        print("Preparing forces...")
         all_forces = [[]]
         i = 4
         with open(forces_path, "r") as forces_file:
-            for j, line in enumerate(forces_file):
+            for j, line in tqdm(enumerate(forces_file), leave=False):
                 if i <= j < i + num_atoms:
                     line = line.split()
                     fx = float(line[3])
@@ -125,12 +126,38 @@ class MelaninDatamodule(torch.nn.Module):
                     else:
                         all_forces.append([])
                         i = i + num_atoms + 5
+        print("Done.")
+        
+        # read charges and total charges
+        print("Preparing charges and total charges...")
+        all_total_charges = []
+        all_charges = [[]]
+        i = 5
+        with open(charges_path, "r") as charges_file:
+            for j, line in tqdm(enumerate(charges_file), leave=False):
+                line = line.split()
+                if len(line) == 0:
+                    continue
+                if i <= j < i + num_atoms:
+                    charge = float(line[5])
+                    all_charges[-1].append(charge)
+                elif j >= i + num_atoms:
+                    all_total_charges.append(float(line[7]))
+                    all_charges[-1] = np.array(all_charges[-1])
+                    if len(all_total_charges) == num_mols:
+                        break
+                    else:
+                        all_charges.append([])
+                        i = i + num_atoms + 8
+        print("Done.")
         
         if num_train + num_val + num_test > num_mols:
             raise ValueError(
                 f"Requested {num_train + num_val + num_test} samples "
                 f"but only {num_mols} are available."
             )
+
+        print("Writing to .pt files...")
 
         num_atoms_list = [len(mol) for mol in all_mols]
 
@@ -148,8 +175,10 @@ class MelaninDatamodule(torch.nn.Module):
 
         Z = torch.stack(Z, dim=0)
         R = torch.stack(R, dim=0)
-        F = torch.stack(F, dim=0)
         E = torch.tensor(all_energies, dtype=torch.float32).reshape(-1, 1)
+        F = torch.stack(F, dim=0)
+        Q = torch.tensor(all_total_charges, dtype=torch.float32).reshape(-1, 1)
+        Qa = torch.stack(all_charges, dim=0)
 
         indices = np.random.permutation(num_mols)
         train_idx = indices[:num_train]
@@ -169,18 +198,26 @@ class MelaninDatamodule(torch.nn.Module):
         torch.save(R[train_idx], os.path.join(train_path, "R.pt"))
         torch.save(E[train_idx], os.path.join(train_path, "E.pt"))
         torch.save(F[train_idx], os.path.join(train_path, "F.pt"))
+        torch.save(Q[train_idx], os.path.join(train_path, "Q.pt"))
+        torch.save(Qa[train_idx], os.path.join(train_path, "Qa.pt"))
 
         torch.save(N[val_idx], os.path.join(val_path, "N.pt"))
         torch.save(Z[val_idx], os.path.join(val_path, "Z.pt"))
         torch.save(R[val_idx], os.path.join(val_path, "R.pt"))
         torch.save(E[val_idx], os.path.join(val_path, "E.pt"))
         torch.save(F[val_idx], os.path.join(val_path, "F.pt"))
+        torch.save(Q[val_idx], os.path.join(val_path, "Q.pt"))
+        torch.save(Qa[val_idx], os.path.join(val_path, "Qa.pt"))
 
         torch.save(N[test_idx], os.path.join(test_path, "N.pt"))
         torch.save(Z[test_idx], os.path.join(test_path, "Z.pt"))
         torch.save(R[test_idx], os.path.join(test_path, "R.pt"))
         torch.save(E[test_idx], os.path.join(test_path, "E.pt"))
         torch.save(F[test_idx], os.path.join(test_path, "F.pt"))
+        torch.save(Q[test_idx], os.path.join(test_path, "Q.pt"))
+        torch.save(Qa[test_idx], os.path.join(test_path, "Qa.pt"))
+
+        print("Done.")
 
 
     def collate_fn(self, batch):
