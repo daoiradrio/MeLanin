@@ -4,6 +4,8 @@ pip install -e .
 pip install git+https://github.com/atomistic-machine-learning/schnetpack.git
 pip install pandas
 
+pip install -e .; pip install git+https://github.com/atomistic-machine-learning/schnetpack.git; pip install pandas
+
 MeLvis:
 
 pip install -e .
@@ -11,3 +13,5 @@ pip install torch==2.8.0
 pip install torch-scatter -f https://data.pyg.org/whl/torch-2.8.0+cpu.html
 pip install torch-cluster -f https://data.pyg.org/whl/torch-2.8.0+cpu.html
 pip install torch-geometric pandas optuna
+
+pip install -e .; pip install torch==2.8.0; pip install torch-scatter -f https://data.pyg.org/whl/torch-2.8.0+cpu.html; pip install torch-cluster -f https://data.pyg.org/whl/torch-2.8.0+cpu.html; pip install torch-geometric pandas optuna
