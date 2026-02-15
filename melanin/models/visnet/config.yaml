@@ -16,14 +16,14 @@ model:
 data:
   dataset: monomer
   data_path: melanin_data
-  num_train: 10000
-  num_val: 1000
-  num_test: 100
+  num_train: 25000
+  num_val: 2500
+  num_test: 2500
 training:
   device: cpu
   log_dir: visnet_logs
   batch_size: 32
-  num_epochs: 50
+  num_epochs: 25
   num_warmup_epochs: 5
   lr_start: 0.000001
   lr_max: 0.0003
