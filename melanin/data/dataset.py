@@ -97,10 +97,10 @@ class MelaninDatamodule(torch.nn.Module):
 
     def _prepare_data(self, data_path, dataset, num_train, num_val, num_test):
         # define paths
-        xyz_path = f"melanin/assets/AIMD/{dataset}/trajectory.xyz"
-        energies_path = f"melanin/assets/AIMD/{dataset}/energies.dat"
-        forces_path = f"melanin/assets/AIMD/{dataset}/forces.dat"
-        charges_path = f"melanin/assets/AIMD/{dataset}/charges.dat"
+        xyz_path = os.path.join(os.getenv("HOME"), f"MeLanin/melanin/assets/AIMD/{dataset}/trajectory.xyz")
+        energies_path = os.path.join(os.getenv("HOME"), f"MeLanin/melanin/assets/AIMD/{dataset}/energies.dat")
+        forces_path = os.path.join(os.getenv("HOME"), f"MeLanin/melanin/assets/AIMD/{dataset}/forces.dat")
+        charges_path = os.path.join(os.getenv("HOME"), f"MeLanin/melanin/assets/AIMD/{dataset}/charges.dat")
 
         # read coordinates
         all_mols = read(xyz_path, index=":")
@@ -109,7 +109,7 @@ class MelaninDatamodule(torch.nn.Module):
 
         # compute atomic reference energy baseline
         atomrefs = np.loadtxt(
-            "melanin/assets/single_atom_energies/atomrefs.dat",
+            os.path.join(os.getenv("HOME"), "MeLanin/melanin/assets/single_atom_energies/atomrefs.dat"),
             usecols=(1,),
             dtype=np.float32
         )
