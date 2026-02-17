@@ -97,7 +97,9 @@ def build_task(cfg, atomrefs, energy_weights=0.5, forces_weights=0.5):
         output_modules=[pred_energy, pred_forces],
         postprocessors=[
             spk.transform.CastTo64(),
-            spk.transform.AddOffsets("energy", atomrefs=atomrefs),
+            spk.transform.AddOffsets(
+                "energy", atomrefs=atomrefs
+            ),
         ],
     )
 

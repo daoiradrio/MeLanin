@@ -64,7 +64,7 @@ def prepare_aimd_database(dataset):
 
 
 
-def calc_loss_weights(dataloader):
+def calc_loss_weights(dataset):
     """
     Calculate appropriate loss weights for energy and forces based on 
     their standard deviations in the training data.
@@ -81,34 +81,32 @@ def calc_loss_weights(dataloader):
     force_mean = 0#torch.zeros(3, dtype=torch.float64)
     force_M2 = 0#torch.zeros(3, dtype=torch.float64)
     
-    for batch in dataloader:
+    for data in dataset:
         # Energy statistics
-        energies = batch['energy'] / batch['_n_atoms']  # Shape: [batch_size]
+        energy = data['energy'] / data['_n_atoms']  # Shape: [batch_size]
         
-        batch_size = energies.shape[0]
-        new_count = energy_count + batch_size
+        new_count = energy_count + 1
         
-        sample_mean = torch.mean(energies)
-        sample_m2 = torch.sum((energies - sample_mean)**2)
+        sample_mean = torch.mean(energy)
+        sample_m2 = torch.sum((energy - sample_mean)**2)
         
         delta = sample_mean - energy_mean
-        energy_mean += delta * batch_size / new_count
-        corr = batch_size * energy_count / new_count
+        energy_mean += delta / new_count
+        corr = energy_count / new_count
         energy_M2 += sample_m2 + delta**2 * corr
         energy_count = new_count
         
         # Force statistics
-        forces = batch['forces'].flatten()
+        forces = data['forces'].flatten()
         
-        batch_size = forces.shape[0]
-        new_count = force_count + batch_size
+        new_count = force_count + 1
         
-        sample_mean = torch.mean(forces.double(), dim=0)  # Shape: [batch_size * n_atoms * 3]
-        sample_m2 = torch.sum((forces.double() - sample_mean)**2, dim=0)
+        sample_mean = torch.mean(forces.double())  # Shape: [batch_size * n_atoms * 3]
+        sample_m2 = torch.sum((forces.double() - sample_mean)**2)
         
         delta = sample_mean - force_mean
-        force_mean += delta * batch_size / new_count
-        corr = batch_size * force_count / new_count
+        force_mean += delta / new_count
+        corr = force_count / new_count
         force_M2 += sample_m2 + delta**2 * corr
         force_count = new_count
     

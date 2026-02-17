@@ -4,7 +4,6 @@ import torchmetrics
 
 import schnetpack as spk
 import pytorch_lightning as pl
-import torch.nn as nn
 import numpy as np
 
 from melanin.data.utils import prepare_aimd_database, calc_loss_weights

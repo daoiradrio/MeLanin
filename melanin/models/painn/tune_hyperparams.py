@@ -39,7 +39,6 @@ class OptunaPruningCallback(pl.Callback):
 def build_datamodule(cfg, atomrefs):
     if os.path.exists(f"{cfg.data.dataset}.db") is False:
         prepare_aimd_database(cfg.data.dataset)
-
     melanin_data = spk.data.AtomsDataModule(
         datapath=f"{cfg.data.dataset}.db",
         batch_size=cfg.training.batch_size,
@@ -96,7 +95,9 @@ def build_task(cfg, atomrefs, energy_weights=0.5, forces_weights=0.5):
         output_modules=[pred_energy, pred_forces],
         postprocessors=[
             spk.transform.CastTo64(),
-            spk.transform.AddOffsets("energy", atomrefs=atomrefs),
+            spk.transform.AddOffsets(
+                "energy", atomrefs=atomrefs
+            ),
         ],
     )
 
