@@ -180,18 +180,12 @@ def train_and_eval(cfg, trial):
 
 def suggest_hparams(cfg, trial):
     cfg.training.batch_size = trial.suggest_categorical("batch_size", [16, 32, 64])
-    cfg.training.lr = trial.suggest_float("lr", low=1e-5, high=5e-4, log=True)
-    cfg.training.weight_decay = trial.suggest_float(
-        "weight_decay", low=1e-6, high=1e-3, log=True
-    )
-    cfg.training.eta_min = trial.suggest_float(
-        "eta_min", low=1e-6, high=1e-4, log=True
-    )
-    cfg.training.num_warmup_epochs = trial.suggest_categorical(
-        "num_warmup_epochs", [1, 3, 5]
-    )
+    cfg.training.lr = trial.suggest_float("lr", low=3e-4, high=1e-3, log=True)
+    cfg.training.weight_decay = trial.suggest_float("weight_decay", low=1e-6, high=1e-3, log=True)
+    cfg.training.eta_min = trial.suggest_float("eta_min", low=1e-6, high=1e-4, log=True)
+    cfg.training.num_warmup_epochs = trial.suggest_categorical("num_warmup_epochs", [3, 5, 7])
     cfg.model.num_feats = trial.suggest_categorical("num_feats", [32, 64, 128])
-    cfg.model.num_rbf = trial.suggest_categorical("num_rbf", [16, 32, 64])
+    cfg.model.num_rbf = trial.suggest_categorical("num_rbf", [16, 24, 32])
     cfg.model.num_interact = trial.suggest_categorical("num_interact", [2, 3, 4])
     cfg.model.cutoff = trial.suggest_categorical("cutoff", [2.5, 5.0, 7.5])
 
