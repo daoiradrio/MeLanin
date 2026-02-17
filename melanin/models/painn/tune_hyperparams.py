@@ -1,3 +1,6 @@
+import multiprocessing
+multiprocessing.set_start_method("spawn", force=True)
+
 import argparse
 import os
 import shutil
@@ -37,8 +40,6 @@ class OptunaPruningCallback(pl.Callback):
 
 
 def build_datamodule(cfg, atomrefs):
-    if os.path.exists(f"{cfg.data.dataset}.db") is False:
-        prepare_aimd_database(cfg.data.dataset)
     melanin_data = spk.data.AtomsDataModule(
         datapath=f"{cfg.data.dataset}.db",
         batch_size=cfg.training.batch_size,
@@ -219,6 +220,9 @@ def main():
     torch.manual_seed(args.seed)
 
     base_cfg = OmegaConf.load(os.path.join(os.getcwd(), args.config))
+
+    if os.path.exists(f"{base_cfg.data.dataset}.db") is False:
+        prepare_aimd_database(base_cfg.data.dataset)
 
     sampler = optuna.samplers.TPESampler(seed=args.seed)
     pruner = optuna.pruners.SuccessiveHalvingPruner(

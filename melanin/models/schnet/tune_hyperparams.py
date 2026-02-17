@@ -1,3 +1,6 @@
+import multiprocessing
+multiprocessing.set_start_method("spawn", force=True)
+
 import argparse
 import os
 import shutil
@@ -37,9 +40,6 @@ class OptunaPruningCallback(pl.Callback):
 
 
 def build_datamodule(cfg, atomrefs):
-    if os.path.exists(f"{cfg.data.dataset}.db") is False:
-        prepare_aimd_database(cfg.data.dataset)
-
     melanin_data = spk.data.AtomsDataModule(
         datapath=f"{cfg.data.dataset}.db",
         batch_size=cfg.training.batch_size,
@@ -65,7 +65,7 @@ def build_datamodule(cfg, atomrefs):
 
 
 
-def build_task(cfg, atomrefs, energy_weights=0.5, forces_weights=0.5):
+def build_task(cfg, atomrefs, energy_weight=0.5, forces_weight=0.5):
     pred_energy = spk.atomistic.Atomwise(
         output_key="energy",
         n_in=cfg.model.num_feats,
@@ -106,13 +106,13 @@ def build_task(cfg, atomrefs, energy_weights=0.5, forces_weights=0.5):
     output_energy = spk.task.ModelOutput(
         name="energy",
         loss_fn=torch.nn.MSELoss(),
-        loss_weight=energy_weights,
+        loss_weight=energy_weight,
         metrics={"MAE": torchmetrics.MeanAbsoluteError()},
     )
     output_forces = spk.task.ModelOutput(
         name="forces",
         loss_fn=torch.nn.MSELoss(),
-        loss_weight=forces_weights,
+        loss_weight=forces_weight,
         metrics={"MAE": torchmetrics.MeanAbsoluteError()},
     )
 
@@ -137,7 +137,7 @@ def build_task(cfg, atomrefs, energy_weights=0.5, forces_weights=0.5):
 
 
 
-def train_and_eval(cfg, trial):
+def train_and_eval(cfg, trial, energy_weight=0.5, forces_weight=0.5):
     atomrefs = torch.from_numpy(
         np.loadtxt(
             os.path.join(os.getenv("HOME"), "MeLanin/assets/single_atom_energies/atomrefs.dat"),
@@ -147,8 +147,7 @@ def train_and_eval(cfg, trial):
     )
 
     melanin_data = build_datamodule(cfg, atomrefs)
-    energy_weights, forces_weights = calc_loss_weights(melanin_data.train_dataloader())
-    task = build_task(cfg, atomrefs, energy_weights, forces_weights)
+    task = build_task(cfg, atomrefs, energy_weight, forces_weight)
 
     log_dir = os.path.join(os.getcwd(), cfg.training.log_dir)
     os.makedirs(log_dir, exist_ok=True)
@@ -196,7 +195,7 @@ def suggest_hparams(cfg, trial):
 
 
 
-def objective(base_cfg, trial, max_epochs):
+def objective(base_cfg, trial, max_epochs, energy_weight=0.5, forces_weight=0.5):
     cfg = OmegaConf.create(OmegaConf.to_container(base_cfg, resolve=True))
     suggest_hparams(cfg, trial)
     cfg.training.num_epochs = max_epochs
@@ -206,7 +205,7 @@ def objective(base_cfg, trial, max_epochs):
     cfg.training.log_dir = os.path.join(
         "schnet_logs", "optuna", f"trial_{trial.number}"
     )
-    return train_and_eval(cfg, trial)
+    return train_and_eval(cfg, trial, energy_weight, forces_weight)
 
 
 
@@ -222,6 +221,11 @@ def main():
 
     base_cfg = OmegaConf.load(os.path.join(os.getcwd(), args.config))
 
+    if os.path.exists(f"{base_cfg.data.dataset}.db") is False:
+        prepare_aimd_database(base_cfg.data.dataset)
+
+    energy_weight, forces_weight = calc_loss_weights(spk.data.ASEAtomsData(f"{base_cfg.data.dataset}.db"))
+
     sampler = optuna.samplers.TPESampler(seed=args.seed)
     pruner = optuna.pruners.SuccessiveHalvingPruner(
         min_resource=5,
@@ -230,7 +234,7 @@ def main():
     )
     study = optuna.create_study(direction="minimize", sampler=sampler, pruner=pruner)
 
-    study.optimize(lambda t: objective(base_cfg, t, args.max_epochs), n_trials=args.n_trials)
+    study.optimize(lambda t: objective(base_cfg, t, args.max_epochs, energy_weight, forces_weight), n_trials=args.n_trials)
 
     print("Best value:", study.best_value)
     print("Best params:")
