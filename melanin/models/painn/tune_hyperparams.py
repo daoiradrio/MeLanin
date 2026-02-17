@@ -136,7 +136,7 @@ def build_task(cfg, atomrefs, energy_weights=0.5, forces_weights=0.5):
 
 
 
-def train_and_eval(cfg, trial):
+def train_and_eval(cfg, trial, energy_weight, forces_weight):
     atomrefs = torch.from_numpy(
         np.loadtxt(
             os.path.join(os.getenv("HOME"), "MeLanin/assets/single_atom_energies/atomrefs.dat"),
@@ -146,8 +146,7 @@ def train_and_eval(cfg, trial):
     )
 
     melanin_data = build_datamodule(cfg, atomrefs)
-    energy_weights, forces_weights = calc_loss_weights(melanin_data.train_dataloader())
-    task = build_task(cfg, atomrefs, energy_weights, forces_weights)
+    task = build_task(cfg, atomrefs, energy_weight, forces_weight)
 
     log_dir = os.path.join(os.getcwd(), cfg.training.log_dir)
     os.makedirs(log_dir, exist_ok=True)
@@ -195,7 +194,7 @@ def suggest_hparams(cfg, trial):
 
 
 
-def objective(base_cfg, trial, max_epochs):
+def objective(base_cfg, trial, max_epochs, energy_weight, forces_weight):
     cfg = OmegaConf.create(OmegaConf.to_container(base_cfg, resolve=True))
     suggest_hparams(cfg, trial)
     cfg.training.num_epochs = max_epochs
@@ -205,7 +204,7 @@ def objective(base_cfg, trial, max_epochs):
     cfg.training.log_dir = os.path.join(
         "painn_logs", "optuna", f"trial_{trial.number}"
     )
-    return train_and_eval(cfg, trial)
+    return train_and_eval(cfg, trial, energy_weight, forces_weight)
 
 
 
@@ -223,6 +222,12 @@ def main():
 
     if os.path.exists(f"{base_cfg.data.dataset}.db") is False:
         prepare_aimd_database(base_cfg.data.dataset)
+    
+    energy_weight, forces_weight = calc_loss_weights(
+        spk.data.ASEAtomsData(
+            os.path.join(os.getenv("HOME"), "MeLanin/melanin/models/schnet", f"{base_cfg.data.dataset}.db")
+        )
+    )
 
     sampler = optuna.samplers.TPESampler(seed=args.seed)
     pruner = optuna.pruners.SuccessiveHalvingPruner(
@@ -232,7 +237,7 @@ def main():
     )
     study = optuna.create_study(direction="minimize", sampler=sampler, pruner=pruner)
 
-    study.optimize(lambda t: objective(base_cfg, t, args.max_epochs), n_trials=args.n_trials)
+    study.optimize(lambda t: objective(base_cfg, t, args.max_epochs, energy_weight, forces_weight), n_trials=args.n_trials)
 
     print("Best value:", study.best_value)
     print("Best params:")
