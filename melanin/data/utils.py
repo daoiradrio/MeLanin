@@ -11,9 +11,9 @@ from ase.io import read
 def prepare_aimd_database(dataset):
 
     # define paths
-    xyz_path = f"/Users/dario/MeLanin/assets/AIMD/{dataset}/trajectory.xyz"
-    energies_path = f"/Users/dario/MeLanin/assets/AIMD/{dataset}/energies.dat"
-    forces_path = f"/Users/dario/MeLanin/assets/AIMD/{dataset}/forces.dat"
+    xyz_path = os.path.join(os.getenv("HOME"), f"MeLanin/assets/AIMD/{dataset}/trajectory.xyz")
+    energies_path = os.path.join(os.getenv("HOME"), f"MeLanin/assets/AIMD/{dataset}/energies.dat")
+    forces_path = os.path.join(os.getenv("HOME"), f"MeLanin/assets/AIMD/{dataset}/forces.dat")
 
     # read coordinates
     all_mols = read(xyz_path, index=":")
