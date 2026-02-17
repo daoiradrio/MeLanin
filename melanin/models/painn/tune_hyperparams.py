@@ -11,7 +11,7 @@ import numpy as np
 import schnetpack as spk
 
 from omegaconf import OmegaConf
-from melanin.data.utils import prepare_aimd_database
+from melanin.data.utils import prepare_aimd_database, calc_loss_weights
 
 
 
@@ -33,6 +33,7 @@ class OptunaPruningCallback(pl.Callback):
         self.trial.report(value, step=epoch)
         if self.trial.should_prune():
             raise optuna.TrialPruned()
+
 
 
 def build_datamodule(cfg, atomrefs):
@@ -64,7 +65,7 @@ def build_datamodule(cfg, atomrefs):
 
 
 
-def build_task(cfg, atomrefs):
+def build_task(cfg, atomrefs, energy_weights=0.5, forces_weights=0.5):
     pred_energy = spk.atomistic.Atomwise(
         output_key="energy",
         n_in=cfg.model.num_feats,
@@ -102,13 +103,13 @@ def build_task(cfg, atomrefs):
     output_energy = spk.task.ModelOutput(
         name="energy",
         loss_fn=torch.nn.MSELoss(),
-        loss_weight=0.5,
+        loss_weight=energy_weights,
         metrics={"MAE": torchmetrics.MeanAbsoluteError()},
     )
     output_forces = spk.task.ModelOutput(
         name="forces",
         loss_fn=torch.nn.MSELoss(),
-        loss_weight=0.5,
+        loss_weight=forces_weights,
         metrics={"MAE": torchmetrics.MeanAbsoluteError()},
     )
 
@@ -136,14 +137,15 @@ def build_task(cfg, atomrefs):
 def train_and_eval(cfg, trial):
     atomrefs = torch.from_numpy(
         np.loadtxt(
-            "/Users/dario/MeLanin/assets/single_atom_energies/atomrefs.dat",
+            os.path.join(os.getenv("HOME"), "MeLanin/assets/single_atom_energies/atomrefs.dat"),
             usecols=(1,),
             dtype=np.float64,
         )
     )
 
     melanin_data = build_datamodule(cfg, atomrefs)
-    task = build_task(cfg, atomrefs)
+    energy_weights, forces_weights = calc_loss_weights(melanin_data.train_dataloader(), atomrefs)
+    task = build_task(cfg, atomrefs, energy_weights, forces_weights)
 
     log_dir = os.path.join(os.getcwd(), cfg.training.log_dir)
     os.makedirs(log_dir, exist_ok=True)
