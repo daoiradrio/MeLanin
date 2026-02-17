@@ -1,0 +1,78 @@
+# Created by the AIMD setup tool
+&GLOBAL
+  PROJECT melanin_monomer         
+  RUN_TYPE ENERGY                     
+&END GLOBAL
+
+&FORCE_EVAL
+  METHOD QS
+  &PRINT
+    &FORCES
+	FILENAME =forces.out
+    &END FORCES
+  &END PRINT                       
+  &DFT
+    LSD
+    BASIS_SET_FILE_NAME BASIS_MOLOPT
+    POTENTIAL_FILE_NAME GTH_POTENTIALS
+    &PRINT
+	&MULLIKEN
+	    FILENAME =charges
+	&END MULLIKEN
+    &END PRINT
+    &MGRID
+      CUTOFF 280                  
+      NGRIDS 5                    
+      REL_CUTOFF 50               
+    &END MGRID
+    &QS
+      EPS_DEFAULT 1.0E-12         
+      EXTRAPOLATION_ORDER 4       
+    &END QS
+    &SCF
+      EPS_SCF 1.0E-6              
+      MAX_SCF 20                  
+      &OT
+        MINIMIZER DIIS            
+        PRECONDITIONER FULL_SINGLE_INVERSE
+      &END OT
+      &OUTER_SCF
+        MAX_SCF 20                
+        EPS_SCF 1.0E-6            
+      &END OUTER_SCF
+    &END SCF
+    &XC
+      &VDW_POTENTIAL
+        POTENTIAL_TYPE PAIR_POTENTIAL     
+        &PAIR_POTENTIAL
+          PARAMETER_FILE_NAME dftd3.dat
+          REFERENCE_FUNCTIONAL PBE       
+          TYPE DFTD3(BJ)                  
+        &END PAIR_POTENTIAL
+      &END VDW_POTENTIAL
+      &XC_FUNCTIONAL
+				&PBE
+					PARAMETRIZATION REVPBE
+				&END PBE                 
+      &END XC_FUNCTIONAL
+      &XC_GRID
+        XC_DERIV NN10_SMOOTH        
+        XC_SMOOTH_RHO NN10          
+      &END XC_GRID
+    &END XC
+  &END DFT
+  &SUBSYS
+    &CELL
+      ABC 15.0 15.0 15.0     
+    &END CELL
+&KIND H
+  BASIS_SET ORB DZVP-MOLOPT-PBE-GTH-q1
+  POTENTIAL GTH-PBE-q1
+&END KIND
+
+&TOPOLOGY
+  COORD_FILE_NAME H.xyz
+  COORD_FILE_FORMAT XYZ
+&END TOPOLOGY
+&END SUBSYS
+&END FORCE_EVAL

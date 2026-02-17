@@ -12,9 +12,3 @@ qm9tut
 *.log
 *keep1.0
 .DS_Store
-C/
-H/
-N/
-O/
-ref/
-mace.energy
