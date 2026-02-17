@@ -145,7 +145,7 @@ def train_and_eval(cfg, trial):
     )
 
     melanin_data = build_datamodule(cfg, atomrefs)
-    energy_weights, forces_weights = calc_loss_weights(melanin_data.train_dataloader(), atomrefs)
+    energy_weights, forces_weights = calc_loss_weights(melanin_data.train_dataloader())
     task = build_task(cfg, atomrefs, energy_weights, forces_weights)
 
     log_dir = os.path.join(os.getcwd(), cfg.training.log_dir)

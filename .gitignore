@@ -1,6 +1,7 @@
 __pycache__
 MeLanin.egg-info
 *.dat
+!assets/single_atom_energies/atomrefs.dat
 *.out
 *.xyz
 *_logs

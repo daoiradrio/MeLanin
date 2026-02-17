@@ -2,7 +2,7 @@ MeLspk:
 
 pip install -e .
 pip install git+https://github.com/atomistic-machine-learning/schnetpack.git
-pip install pandas
+pip install pandas optuna
 
 MeLvis:
 
