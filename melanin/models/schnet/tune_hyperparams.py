@@ -225,7 +225,9 @@ def main():
         prepare_aimd_database(base_cfg.data.dataset)
 
     energy_weight, forces_weight = calc_loss_weights(
-        spk.data.ASEAtomsData(os.path.join(os.getcwd(), f"{base_cfg.data.dataset}.db"))
+        spk.data.ASEAtomsData(
+            os.path.join(os.getenv("HOME"), "MeLanin/melanin/models/schnet", f"{base_cfg.data.dataset}.db")
+        )
     )
 
     sampler = optuna.samplers.TPESampler(seed=args.seed)

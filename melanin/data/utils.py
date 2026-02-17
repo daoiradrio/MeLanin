@@ -83,7 +83,7 @@ def calc_loss_weights(dataset):
     
     for data in dataset:
         # Energy statistics
-        energy = data['energy'] / data['_n_atoms']  # Shape: [batch_size]
+        energy = data["energy"] / data["_n_atoms"]  # Shape: [batch_size]
         
         new_count = energy_count + 1
         
@@ -97,7 +97,7 @@ def calc_loss_weights(dataset):
         energy_count = new_count
         
         # Force statistics
-        forces = data['forces'].flatten()
+        forces = data["forces"].flatten()
         
         new_count = force_count + 1
         
