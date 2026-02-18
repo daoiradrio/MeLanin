@@ -8,6 +8,7 @@ import shutil
 from omegaconf import OmegaConf
 from melanin.models.visnet import create_model
 from melanin.data.dataset import MelaninDatamodule
+from melanin.data.utils import calc_loss_weights_visnet
 from torch.utils.data import DataLoader
 from math import ceil
 from tqdm import tqdm
@@ -59,6 +60,8 @@ def main():
         collate_fn=data_module.collate_fn,
         drop_last=True
     )
+
+    energy_weight, forces_weight = calc_loss_weights_visnet(data_module.train_dataset)
 
     model = create_model(cfg)
     num_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
@@ -124,7 +127,7 @@ def main():
             F_batch_mse.index_add_(0, data["batch"], F_sample_mse)
             F_mse = (F_batch_mse / N).mean()
             mae = mae_fn(E_pred, E)
-            mse = mse_fn(E_pred, E) + F_mse
+            mse = energy_weight * mse_fn(E_pred, E) + forces_weight * F_mse
             mse.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=100.0)
             train_mse += (mse.detach() - train_mse) / (i + 1)
@@ -146,7 +149,7 @@ def main():
             F_batch_mse.index_add_(0, data["batch"], F_sample_mse)
             F_mse = (F_batch_mse / N).mean()
             mae = mae_fn(E_pred, E)
-            mse = mse_fn(E_pred, E) + F_mse
+            mse = energy_weight * mse_fn(E_pred, E) + forces_weight * F_mse
             val_mse += (mse - val_mse) / (i + 1)
             val_mae += (mae - val_mae) / (i + 1)
         if epoch < cfg.training.num_warmup_epochs:
@@ -180,7 +183,7 @@ def main():
         F_batch_mse.index_add_(0, data["batch"], F_sample_mse)
         F_mse = (F_batch_mse / N).mean()
         mae = mae_fn(E_pred, E)
-        mse = mse_fn(E_pred, E) + F_mse
+        mse = energy_weight * mse_fn(E_pred, E) + forces_weight * F_mse
         test_mse += (mse - test_mse) / (i + 1)
         test_mae += (mae - test_mae) / (i + 1)
     print()

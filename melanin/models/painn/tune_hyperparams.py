@@ -158,10 +158,8 @@ def train_and_eval(cfg, trial, energy_weight, forces_weight):
     pruning_cb = OptunaPruningCallback(trial, monitor="val_energy_MAE")
 
     accelerator = "gpu" if cfg.training.device == "cuda" else "cpu"
-    devices = 1 if cfg.training.device == "cuda" else None
     trainer = pl.Trainer(
         accelerator=accelerator,
-        devices=devices,
         max_epochs=cfg.training.num_epochs,
         default_root_dir=log_dir,
         logger=pl.loggers.CSVLogger(save_dir=log_dir),
@@ -225,7 +223,7 @@ def main():
     
     energy_weight, forces_weight = calc_loss_weights(
         spk.data.ASEAtomsData(
-            os.path.join(os.getenv("HOME"), "MeLanin/melanin/models/schnet", f"{base_cfg.data.dataset}.db")
+            os.path.join(os.getenv("HOME"), "MeLanin/melanin/models/painn", f"{base_cfg.data.dataset}.db")
         )
     )
 

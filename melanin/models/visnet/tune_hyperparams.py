@@ -11,6 +11,7 @@ from tqdm import tqdm
 from math import ceil
 from melanin.models.visnet import create_model
 from melanin.data.dataset import MelaninDatamodule
+from melanin.data.utils import calc_loss_weights_visnet
 
 
 
@@ -51,8 +52,27 @@ def build_dataloaders(cfg):
 
 
 
-def train_and_eval(cfg, trial):
-    train_dataloader, val_dataloader = build_dataloaders(cfg)
+def train_and_eval(cfg, trial, data_module, energy_weight, force_weight):
+    train_dataloader = DataLoader(
+        data_module.train_dataset,
+        batch_size=cfg.training.batch_size,
+        shuffle=True,
+        num_workers=4 if cfg.training.device == "cuda" else 0,
+        persistent_workers=True if cfg.training.device == "cuda" else False,
+        pin_memory=True if cfg.training.device == "cuda" else False,
+        collate_fn=data_module.collate_fn,
+        drop_last=True,
+    )
+    val_dataloader = DataLoader(
+        data_module.val_dataset,
+        batch_size=cfg.training.batch_size,
+        shuffle=False,
+        num_workers=4 if cfg.training.device == "cuda" else 0,
+        persistent_workers=True if cfg.training.device == "cuda" else False,
+        pin_memory=True if cfg.training.device == "cuda" else False,
+        collate_fn=data_module.collate_fn,
+        drop_last=True,
+    )
 
     model = create_model(cfg)
     model.to(torch.device(cfg.training.device))
@@ -108,7 +128,7 @@ def train_and_eval(cfg, trial):
             F_batch_mse = torch.zeros(cfg.training.batch_size, device=F_sample_mse.device)
             F_batch_mse.index_add_(0, data["batch"], F_sample_mse)
             F_mse = (F_batch_mse / N).mean()
-            mse = mse_fn(E_pred, E) + F_mse
+            mse = energy_weight * mse_fn(E_pred, E) + force_weight * F_mse
             mse.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=100.0)
             optimizer.step()
@@ -126,15 +146,7 @@ def train_and_eval(cfg, trial):
             F = F.to(torch.device(cfg.training.device))
             data["pos"].requires_grad_(True)
             E_pred, F_pred = model(data)
-            F_diff = (F_pred - F) ** 2
-            F_sample_mse = F_diff.mean(dim=-1)
-            F_batch_mse = torch.zeros(
-                cfg.training.batch_size, device=F_sample_mse.device
-            )
-            F_batch_mse.index_add_(0, data["batch"], F_sample_mse)
-            F_mse = (F_batch_mse / N).mean()
             mae = mae_fn(E_pred, E)
-            mse = mse_fn(E_pred, E) + F_mse
             val_mae += (mae.detach() - val_mae) / (i + 1)
 
         if epoch < cfg.training.num_warmup_epochs:
@@ -170,12 +182,12 @@ def suggest_hparams(cfg, trial):
 
 
 
-def objective(base_cfg, trial, max_epochs):
+def objective(base_cfg, trial, max_epochs, data_module, energy_weight, force_weight):
     cfg = OmegaConf.create(OmegaConf.to_container(base_cfg, resolve=True))
     suggest_hparams(cfg, trial)
     cfg.training.num_epochs = max_epochs
     cfg.training.log_dir = os.path.join("visnet_logs", "optuna", f"trial_{trial.number}")
-    return train_and_eval(cfg, trial)
+    return train_and_eval(cfg, trial, data_module, energy_weight, force_weight)
 
 
 
@@ -191,6 +203,16 @@ def main():
 
     base_cfg = OmegaConf.load(os.path.join(os.getcwd(), args.config))
 
+    data_module = MelaninDatamodule(
+        num_train=base_cfg.data.num_train,
+        num_val=base_cfg.data.num_val,
+        num_test=base_cfg.data.num_test,
+        dataset=base_cfg.data.dataset,
+        data_path=base_cfg.data.data_path,
+    )
+
+    energy_weight, force_weight = calc_loss_weights_visnet(data_module.train_dataset)
+
     sampler = optuna.samplers.TPESampler(seed=args.seed)
     pruner = optuna.pruners.SuccessiveHalvingPruner(
         min_resource=5,
@@ -199,7 +221,7 @@ def main():
     )
     study = optuna.create_study(direction="minimize", sampler=sampler, pruner=pruner)
 
-    study.optimize(lambda t: objective(base_cfg, t, args.max_epochs), n_trials=args.n_trials)
+    study.optimize(lambda t: objective(base_cfg, t, args.max_epochs, data_module, energy_weight, force_weight), n_trials=args.n_trials)
 
     print("Best value:", study.best_value)
     print("Best params:")

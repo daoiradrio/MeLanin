@@ -69,24 +69,24 @@ class MelaninDatamodule(torch.nn.Module):
         N_train = torch.load(os.path.join(train_path, "N.pt"))
         Z_train = torch.load(os.path.join(train_path, "Z.pt"))
         R_train = torch.load(os.path.join(train_path, "R.pt"))
-        E_train = torch.load(os.path.join(train_path, f"E.pt"))
-        F_train = torch.load(os.path.join(train_path, f"F.pt"))
+        E_train = torch.load(os.path.join(train_path, "E.pt"))
+        F_train = torch.load(os.path.join(train_path, "F.pt"))
         Q_train = torch.load(os.path.join(train_path, "Q.pt"))
         Qa_train = torch.load(os.path.join(train_path, "Qa.pt"))
 
         N_val = torch.load(os.path.join(val_path, "N.pt"))
         Z_val = torch.load(os.path.join(val_path, "Z.pt"))
         R_val = torch.load(os.path.join(val_path, "R.pt"))
-        E_val = torch.load(os.path.join(val_path, f"E.pt"))
-        F_val = torch.load(os.path.join(val_path, f"F.pt"))
+        E_val = torch.load(os.path.join(val_path, "E.pt"))
+        F_val = torch.load(os.path.join(val_path, "F.pt"))
         Q_val = torch.load(os.path.join(val_path, "Q.pt"))
         Qa_val = torch.load(os.path.join(val_path, "Qa.pt"))
 
         N_test = torch.load(os.path.join(test_path, "N.pt"))
         Z_test = torch.load(os.path.join(test_path, "Z.pt"))
         R_test = torch.load(os.path.join(test_path, "R.pt"))
-        E_test = torch.load(os.path.join(test_path, f"E.pt"))
-        F_test = torch.load(os.path.join(test_path, f"F.pt"))
+        E_test = torch.load(os.path.join(test_path, "E.pt"))
+        F_test = torch.load(os.path.join(test_path, "F.pt"))
         Q_test = torch.load(os.path.join(test_path, "Q.pt"))
         Qa_test = torch.load(os.path.join(test_path, "Qa.pt"))
 
@@ -97,10 +97,10 @@ class MelaninDatamodule(torch.nn.Module):
 
     def _prepare_data(self, data_path, dataset, num_train, num_val, num_test):
         # define paths
-        xyz_path = os.path.join(os.getenv("HOME"), f"MeLanin/melanin/assets/AIMD/{dataset}/trajectory.xyz")
-        energies_path = os.path.join(os.getenv("HOME"), f"MeLanin/melanin/assets/AIMD/{dataset}/energies.dat")
-        forces_path = os.path.join(os.getenv("HOME"), f"MeLanin/melanin/assets/AIMD/{dataset}/forces.dat")
-        charges_path = os.path.join(os.getenv("HOME"), f"MeLanin/melanin/assets/AIMD/{dataset}/charges.dat")
+        xyz_path = os.path.join(os.getenv("HOME"), f"MeLanin/assets/AIMD/{dataset}/trajectory.xyz")
+        energies_path = os.path.join(os.getenv("HOME"), f"MeLanin/assets/AIMD/{dataset}/energies.dat")
+        forces_path = os.path.join(os.getenv("HOME"), f"MeLanin/assets/AIMD/{dataset}/forces.dat")
+        charges_path = os.path.join(os.getenv("HOME"), f"MeLanin/assets/AIMD/{dataset}/charges.dat")
 
         # read coordinates
         all_mols = read(xyz_path, index=":")
@@ -109,7 +109,7 @@ class MelaninDatamodule(torch.nn.Module):
 
         # compute atomic reference energy baseline
         atomrefs = np.loadtxt(
-            os.path.join(os.getenv("HOME"), "MeLanin/melanin/assets/single_atom_energies/atomrefs.dat"),
+            os.path.join(os.getenv("HOME"), "MeLanin/assets/single_atom_energies/atomrefs.dat"),
             usecols=(1,),
             dtype=np.float32
         )

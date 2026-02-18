@@ -81,7 +81,10 @@ def calc_loss_weights(dataset):
     force_mean = 0#torch.zeros(3, dtype=torch.float64)
     force_M2 = 0#torch.zeros(3, dtype=torch.float64)
     
-    for data in dataset:
+    #for data in dataset:
+    for i in range(len(dataset)):
+        data = dataset[i]
+        
         # Energy statistics
         energy = data["energy"] / data["_n_atoms"]  # Shape: [batch_size]
         
@@ -145,4 +148,64 @@ def calc_loss_weights(dataset):
         'force_mean': float(force_mean)
     }
     '''
+    return float(energy_weight_normalized), float(force_weight_normalized)
+
+
+
+def calc_loss_weights_visnet(dataset):
+    energy_count = 0
+    energy_mean = 0#torch.tensor(0.0, dtype=torch.float64)
+    energy_M2 = 0#torch.tensor(0.0, dtype=torch.float64)
+    
+    # Force component statistics
+    force_count = 0
+    force_mean = 0#torch.zeros(3, dtype=torch.float64)
+    force_M2 = 0#torch.zeros(3, dtype=torch.float64)
+    
+    #for data in dataset:
+    for i in range(len(dataset)):
+        N, _, _, energy, forces, _, _ = dataset[i]
+        
+        # Energy statistics
+        energy = energy / N  # Shape: [batch_size]
+        
+        new_count = energy_count + 1
+        
+        sample_mean = torch.mean(energy)
+        sample_m2 = torch.sum((energy - sample_mean)**2)
+        
+        delta = sample_mean - energy_mean
+        energy_mean += delta / new_count
+        corr = energy_count / new_count
+        energy_M2 += sample_m2 + delta**2 * corr
+        energy_count = new_count
+        
+        # Force statistics
+        forces = forces.flatten()
+        
+        new_count = force_count + 1
+        
+        sample_mean = torch.mean(forces.double())  # Shape: [batch_size * n_atoms * 3]
+        sample_m2 = torch.sum((forces.double() - sample_mean)**2)
+        
+        delta = sample_mean - force_mean
+        force_mean += delta / new_count
+        corr = force_count / new_count
+        force_M2 += sample_m2 + delta**2 * corr
+        force_count = new_count
+    
+    # Calculate standard deviations
+    energy_std = torch.sqrt(energy_M2 / energy_count)
+    force_std = torch.sqrt(force_M2 / force_count)
+    
+    # Calculate weights (inverse of variance)
+    # Standard practice: w = 1 / σ²
+    energy_weight = 1.0 / (energy_std**2)
+    force_weight = 1.0 / (force_std**2)
+    
+    # Normalize so they sum to 1 (optional, but common)
+    total = energy_weight + force_weight
+    energy_weight_normalized = energy_weight / total
+    force_weight_normalized = force_weight / total
+    
     return float(energy_weight_normalized), float(force_weight_normalized)
