@@ -15,10 +15,83 @@ from melanin.models.physnet.training.Trainer        import *
 from melanin.models.physnet.training.DataContainer import *
 from melanin.models.physnet.training.DataProvider  import *
 from melanin.models.physnet.training.DataQueue     import *
+from melanin.data.utils import calc_loss_weights_physnet
+
+
+
+#minimal in-memory DataContainer to support MelaninDatamodule data
+class ArrayDataContainer(DataContainer):
+    def __init__(self, N, Z, R, E, F, Q, Qa, D=None, Ea=None):
+        self._N = N
+        self._Z = Z
+        self._R = R
+        self._E = E
+        self._F = F
+        self._Q = Q
+        self._Qa = Qa
+        self._D = D
+        self._Ea = Ea
+
+        #maximum number of atoms per molecule
+        self._N_max = self.Z.shape[1]
+
+        #construct indices used to extract position vectors to calculate relative positions 
+        self._idx_i = np.empty([self.N_max, self.N_max-1], dtype=int)
+        for i in range(self.idx_i.shape[0]):
+            for j in range(self.idx_i.shape[1]):
+                self._idx_i[i, j] = i
+
+        self._idx_j = np.empty([self.N_max, self.N_max-1], dtype=int)
+        for i in range(self.idx_j.shape[0]):
+            c = 0
+            for j in range(self.idx_j.shape[0]):
+                if j != i:
+                    self._idx_j[i, c] = j
+                    c += 1
+
+
+
+def load_melanin_datamodule_data(data_path, num_train, num_val, num_test, dataset):
+    from melanin.data.dataset import MelaninDatamodule
+    import torch
+
+    data_module = MelaninDatamodule(
+        num_train=num_train,
+        num_val=num_val,
+        num_test=num_test,
+        dataset=dataset,
+        data_path=data_path
+    )
+
+    def _cat(attr):
+        tensors = []
+        if data_module.train_dataset is not None:
+            tensors.append(getattr(data_module.train_dataset, attr))
+        if data_module.val_dataset is not None:
+            tensors.append(getattr(data_module.val_dataset, attr))
+        if data_module.test_dataset is not None and num_test > 0:
+            tensors.append(getattr(data_module.test_dataset, attr))
+        return torch.cat(tensors, dim=0)
+
+    N = _cat("N").squeeze(-1).cpu().numpy()
+    Z = _cat("Z").cpu().numpy()
+    R = _cat("R").cpu().numpy()
+    E = _cat("E").squeeze(-1).cpu().numpy()
+    F = _cat("F").cpu().numpy()
+    Q = _cat("Q").squeeze(-1).cpu().numpy()
+    Qa = _cat("Qa").cpu().numpy()
+
+    energy_weight, force_weight, atomic_charge_weight = calc_loss_weights_physnet(data_module.train_dataset)
+
+    return ArrayDataContainer(N=N, Z=Z, R=R, E=E, F=F, Q=Q, Qa=Qa, D=None, Ea=None), energy_weight, force_weight, atomic_charge_weight
+
+
 
 #used for creating a "unique" id for a run (almost impossible to generate the same twice)
 def id_generator(size=8, chars=string.ascii_uppercase + string.ascii_lowercase + string.digits):
     return ''.join(random.SystemRandom().choice(chars) for _ in range(size))
+
+
 
 logging.basicConfig(filename='train.log',level=logging.DEBUG)
 
@@ -38,9 +111,11 @@ parser.add_argument("--grimme_s6", default=None, type=float, help="grimme s6 dis
 parser.add_argument("--grimme_s8", default=None, type=float, help="grimme s8 dispersion coefficient")
 parser.add_argument("--grimme_a1", default=None, type=float, help="grimme a1 dispersion coefficient")
 parser.add_argument("--grimme_a2", default=None, type=float, help="grimme a2 dispersion coefficient")
-parser.add_argument("--dataset", type=str,   help="file path to dataset")
+parser.add_argument("--dataset", type=str,   help="type of melanin dataset (monomer, tetramer, open_tetramer)")
+parser.add_argument("--data_path", type=str,   help="file path to dataset")
 parser.add_argument("--num_train", type=int,   help="number of training samples")
 parser.add_argument("--num_valid", type=int,   help="number of validation samples")
+parser.add_argument("--num_test", type=int,   help="number of test samples")
 parser.add_argument("--seed", default=42, type=int,   help="seed for splitting dataset into training/validation/test")
 parser.add_argument("--max_steps", type=int,   help="maximum number of training steps")
 parser.add_argument("--learning_rate", default=0.001, type=float, help="learning rate used by the optimizer")
@@ -53,9 +128,9 @@ parser.add_argument("--decay_steps", type=int, help="decay the learning rate eve
 parser.add_argument("--decay_rate", type=float, help="factor with which the learning rate gets multiplied by every decay_steps steps")
 parser.add_argument("--batch_size", type=int, help="batch size used per training step")
 parser.add_argument("--valid_batch_size", type=int, help="batch size used for going through validation_set")
-parser.add_argument('--force_weight',  default=1.0, type=float, help="this defines the force contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
-parser.add_argument('--charge_weight', default=1.0, type=float, help="this defines the charge contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
-parser.add_argument('--dipole_weight', default=0.0, type=float, help="this defines the dipole contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
+#parser.add_argument('--force_weight',  default=1.0, type=float, help="this defines the force contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
+#parser.add_argument('--charge_weight', default=1.0, type=float, help="this defines the charge contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
+#parser.add_argument('--dipole_weight', default=0.0, type=float, help="this defines the dipole contribution to the loss function relative to the energy contribution (to take into account the different numerical range)")
 parser.add_argument('--summary_interval', type=int, help="write a summary every N steps")
 parser.add_argument('--validation_interval', type=int, help="check performance on validation set every N steps")
 parser.add_argument('--save_interval', type=int, help="save progress every N steps")
@@ -99,7 +174,10 @@ with open(os.path.join(directory, config_file), 'w') as f:
 
 #load dataset
 logging.info("loading dataset...")
-data = DataContainer(args.dataset)
+if args.dataset.endswith(".npz"):
+    data = DataContainer(args.dataset)
+else:
+    data, energy_weight, force_weight, atomic_charge_weight = load_melanin_datamodule_data(args.data_path, args.num_train, args.num_valid, args.num_test, args.dataset)
 
 #generate DataProvider (splits dataset into training, validation and test set based on seed)
 data_provider = DataProvider(data, args.num_train, args.num_valid, args.batch_size, args.valid_batch_size, seed=args.seed)
@@ -227,8 +305,8 @@ with tf.name_scope("loss"):
 
     #define loss function (used to train the model)
     l2loss = tf.reduce_mean(tf.get_collection(tf.GraphKeys.REGULARIZATION_LOSSES)) 
-    loss_t = eloss_train + args.force_weight*floss_train + args.charge_weight*qloss_train + args.dipole_weight*dloss_train + args.nhlambda*nhloss_t + args.l2lambda*l2loss
-    loss_v = eloss_valid + args.force_weight*floss_valid + args.charge_weight*qloss_valid + args.dipole_weight*dloss_valid + args.nhlambda*nhloss_v + args.l2lambda*l2loss
+    loss_t = energy_weight*eloss_train + force_weight*floss_train + atomic_charge_weight*qloss_train + 0*dloss_train + args.nhlambda*nhloss_t + args.l2lambda*l2loss
+    loss_v = energy_weight*eloss_valid + force_weight*floss_valid + atomic_charge_weight*qloss_valid + 0*dloss_valid + args.nhlambda*nhloss_v + args.l2lambda*l2loss
 
 #create trainer
 trainer  = Trainer(args.learning_rate, args.decay_steps, args.decay_rate, scope="trainer")
@@ -345,7 +423,7 @@ with tf.Session() as sess:
         #perform training step 
         step += 1
         _, tmploss, emse, emae, fmse, fmae, qmse, qmae, dmse, dmae = sess.run([train_op, loss_t, emse_t, emae_t, fmse_t, fmae_t, qmse_t, qmae_t, dmse_t, dmae_t], options=run_options, feed_dict={nn.keep_prob: args.keep_prob}, run_metadata=run_metadata)
-        
+
         #update averages
         num_t, tmploss_avg_t, emse_avg_t, emae_avg_t, fmse_avg_t, fmae_avg_t, qmse_avg_t, qmae_avg_t, dmse_avg_t, dmae_avg_t = update_averages(num_t, tmploss_avg_t, tmploss, emse_avg_t, emse, emae_avg_t, emae, fmse_avg_t, fmse, fmae_avg_t, fmae, qmse_avg_t, qmse, qmae_avg_t, qmae, dmse_avg_t, dmse, dmae_avg_t, dmae)
 

@@ -14,7 +14,7 @@ import numpy as np
 import schnetpack as spk
 
 from omegaconf import OmegaConf
-from melanin.data.utils import prepare_aimd_database, calc_loss_weights
+from melanin.data.utils import prepare_aimd_database, calc_loss_weights_spk
 
 
 
@@ -221,7 +221,7 @@ def main():
     if os.path.exists(f"{base_cfg.data.dataset}.db") is False:
         prepare_aimd_database(base_cfg.data.dataset)
     
-    energy_weight, forces_weight = calc_loss_weights(
+    energy_weight, forces_weight = calc_loss_weights_spk(
         spk.data.ASEAtomsData(
             os.path.join(os.getenv("HOME"), "MeLanin/melanin/models/painn", f"{base_cfg.data.dataset}.db")
         )

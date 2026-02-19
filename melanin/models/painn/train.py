@@ -6,7 +6,7 @@ import schnetpack as spk
 import pytorch_lightning as pl
 import numpy as np
 
-from melanin.data.utils import prepare_aimd_database, calc_loss_weights
+from melanin.data.utils import prepare_aimd_database, calc_loss_weights_spk
 from omegaconf import OmegaConf
 
 
@@ -78,7 +78,7 @@ def main():
         ]
     )
 
-    energy_weight, force_weight = calc_loss_weights(melanin_data.train_dataloader())
+    energy_weight, force_weight = calc_loss_weights_spk(melanin_data.train_dataloader())
     output_energy = spk.task.ModelOutput(
         name="energy",
         loss_fn=torch.nn.MSELoss(),

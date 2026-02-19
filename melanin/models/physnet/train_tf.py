@@ -14,9 +14,11 @@ from melanin.data.dataset import MelaninDatamodule
 from melanin.models.physnet.neural_network.NeuralNetwork import NeuralNetwork
 from melanin.models.physnet.neural_network.activation_fn import shifted_softplus
 from melanin.models.physnet.training.Trainer import Trainer
+from melanin.data.utils import calc_loss_weights_visnet
 
 from math import ceil
 from tqdm import tqdm
+
 
 
 tf.set_random_seed(42)
@@ -92,6 +94,8 @@ def main():
         collate_fn=data_module.collate_fn,
         drop_last=True
     )
+
+    energy_weight, force_weight = calc_loss_weights_visnet(data_module.train_dataset)
 
     # -------------------------------------------------------------------------
     # Build TF1 computation graph
@@ -176,6 +180,15 @@ def main():
                  else tf.constant(0.0)
 
         # Total loss
+        '''
+        total_loss = (
+            energy_mse
+            + cfg.training.force_weight * force_mse
+            + cfg.training.charge_weight * (charge_mae + atomic_charge_mae)
+            + cfg.training.nhlambda * nhloss
+            + cfg.training.l2lambda * l2loss
+        )
+        '''
         total_loss = (
             energy_mse
             + cfg.training.force_weight * force_mse

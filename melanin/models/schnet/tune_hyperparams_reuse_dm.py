@@ -11,7 +11,7 @@ import numpy as np
 import schnetpack as spk
 
 from omegaconf import OmegaConf
-from melanin.data.utils import prepare_aimd_database, calc_loss_weights
+from melanin.data.utils import prepare_aimd_database, calc_loss_weights_spk
 
 
 
@@ -215,7 +215,7 @@ def main():
         )
     )
     melanin_data = build_datamodule(base_cfg, atomrefs)
-    energy_weights, forces_weights = calc_loss_weights(melanin_data.train_dataset)
+    energy_weights, forces_weights = calc_loss_weights_spk(melanin_data.train_dataset)
 
     sampler = optuna.samplers.TPESampler(seed=args.seed)
     pruner = optuna.pruners.SuccessiveHalvingPruner(
