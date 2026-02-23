@@ -1,24 +1,24 @@
 model:
-  lmax: 1
+  lmax: 2
   vecnorm_type: None
   trainable_vecnorm: False
   num_heads: 4
-  hidden_channels: 32
-  num_rbf: 25
+  hidden_channels: 128
+  num_rbf: 24
   rbf_type: gauss
   trainable_rbf: False
   activation: silu
   attn_activation: silu
   max_z: 11
   cutoff: 5.0
-  num_layers: 3
+  num_layers: 4
   max_num_neighbors: 100
 data:
   dataset: monomer
   data_path: melanin_data
-  num_train: 25000
-  num_val: 2500
-  num_test: 2500
+  num_train: 1000
+  num_val: 100
+  num_test: 100
 training:
   device: cpu
   log_dir: visnet_logs

@@ -18,7 +18,7 @@ def main():
 
     atomrefs = torch.from_numpy(
         np.loadtxt(
-            "/Users/dario/MeLanin/assets/single_atom_energies/atomrefs.dat",
+            os.path.join(os.getenv("HOME"), "MeLanin/assets/single_atom_energies/atomrefs.dat"),
             usecols=(1,),
             dtype=np.float64
         )
@@ -67,7 +67,7 @@ def main():
         radial_basis=spk.nn.GaussianRBF(n_rbf=cfg.model.num_rbf, cutoff=cfg.model.cutoff),
         cutoff_fn=spk.nn.CosineCutoff(cfg.model.cutoff),
         activation=torch.nn.SiLU(),
-        n_filters=1,
+        n_filters=2,
         nuclear_embedding=nn.Embedding(11, cfg.model.num_feats)
     )
 
@@ -81,7 +81,7 @@ def main():
         ]
     )
 
-    energy_weight, force_weight = calc_loss_weights_spk(melanin_data.train_dataloader())
+    energy_weight, force_weight = calc_loss_weights_spk(melanin_data.train_dataset)
     output_energy = spk.task.ModelOutput(
         name="energy",
         loss_fn=torch.nn.MSELoss(),

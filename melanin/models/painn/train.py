@@ -16,7 +16,7 @@ def main():
 
     atomrefs = torch.from_numpy(
         np.loadtxt(
-            "/Users/dario/MeLanin/assets/single_atom_energies/atomrefs.dat",
+            os.path.join(os.getenv("HOME"), "MeLanin/assets/single_atom_energies/atomrefs.dat"),
             usecols=(1,),
             dtype=np.float64
         )
