@@ -7,7 +7,6 @@ pip install pandas optuna
 MeLvis:
 
 pip install -e .
-
 pip install --index-url https://download.pytorch.org/whl/cu121 torch==2.2.2+cu121
 pip install torch-scatter -f https://data.pyg.org/whl/torch-2.2.0+cu121.html
 pip install torch-cluster -f https://data.pyg.org/whl/torch-2.2.0+cu121.html
@@ -15,3 +14,8 @@ pip install torch-cluster -f https://data.pyg.org/whl/torch-2.2.0+cu121.html
 #pip install torch-scatter -f https://data.pyg.org/whl/torch-2.8.0+cpu.html
 #pip install torch-cluster -f https://data.pyg.org/whl/torch-2.8.0+cpu.html
 pip install torch-geometric pandas optuna
+
+MeLphys:
+
+pip install -e .
+pip install tensorflow optuna

@@ -1,5 +1,5 @@
 --num_features=32
---num_basis=25
+--num_basis=24
 --num_blocks=3
 --num_residual_atomic=1
 --num_residual_interaction=1
@@ -13,9 +13,9 @@
 --grimme_a2=6.0519
 --dataset=monomer
 --data_path=melanin_data
---num_train=10000
---num_valid=1000
---num_test=1000
+--num_train=1000
+--num_valid=100
+--num_test=100
 --seed=42
 --max_steps=1000
 --learning_rate=0.0001

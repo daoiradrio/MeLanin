@@ -52,20 +52,20 @@ def estimate_energy_scale(train_dataset):
 
 
 def suggest_hparams(cfg, trial):
-    cfg.training.batch_size = trial.suggest_categorical("batch_size", [16, 32, 64])
-    cfg.training.learning_rate = trial.suggest_float("learning_rate", low=3e-4, high=1e-3, log=True)
-    cfg.training.ema_decay = trial.suggest_float("ema_decay", low=0.99, high=0.9999, log=True)
-    cfg.training.l2lambda = trial.suggest_float("l2lambda", low=1e-6, high=1e-2, log=True)
-    cfg.training.nhlambda = trial.suggest_float("nhlambda", low=1e-6, high=1e-2, log=True)
-    cfg.training.decay_steps = trial.suggest_categorical("decay_steps", [500, 1000, 2000, 5000])
-    cfg.training.decay_rate = trial.suggest_float("decay_rate", low=0.66, high=0.99)
-    cfg.model.num_features = trial.suggest_categorical("num_features", [32, 64, 128])
-    cfg.model.num_basis = trial.suggest_categorical("num_basis", [16, 24, 32])
-    cfg.model.num_blocks = trial.suggest_categorical("num_blocks", [2, 3, 4])
-    cfg.model.num_residual_atomic = trial.suggest_categorical("num_residual_atomic", [1, 2, 3])
-    cfg.model.num_residual_interaction = trial.suggest_categorical("num_residual_interaction", [1, 2, 3])
-    cfg.model.num_residual_output = trial.suggest_categorical("num_residual_output", [1, 2, 3])
-    cfg.model.cutoff = trial.suggest_categorical("cutoff", [2.5, 5.0, 7.5])
+    cfg.batch_size = trial.suggest_categorical("batch_size", [16, 32, 64])
+    cfg.learning_rate = trial.suggest_float("learning_rate", low=3e-4, high=1e-3, log=True)
+    cfg.ema_decay = trial.suggest_float("ema_decay", low=0.99, high=0.9999, log=True)
+    cfg.l2lambda = trial.suggest_float("l2lambda", low=1e-6, high=1e-2, log=True)
+    cfg.nhlambda = trial.suggest_float("nhlambda", low=1e-6, high=1e-2, log=True)
+    cfg.decay_steps = trial.suggest_categorical("decay_steps", [500, 1000, 2000, 5000])
+    cfg.decay_rate = trial.suggest_float("decay_rate", low=0.66, high=0.99)
+    cfg.num_features = trial.suggest_categorical("num_features", [32, 64, 128])
+    cfg.num_basis = trial.suggest_categorical("num_basis", [16, 24, 32])
+    cfg.num_blocks = trial.suggest_categorical("num_blocks", [2, 3, 4])
+    cfg.num_residual_atomic = trial.suggest_categorical("num_residual_atomic", [1, 2, 3])
+    cfg.num_residual_interaction = trial.suggest_categorical("num_residual_interaction", [1, 2, 3])
+    cfg.num_residual_output = trial.suggest_categorical("num_residual_output", [1, 2, 3])
+    cfg.cutoff = trial.suggest_categorical("cutoff", [2.5, 5.0, 7.5])
 
 
 
@@ -74,7 +74,7 @@ def train_and_eval(cfg, trial, data_module, energy_weight, force_weight, atomic_
 
     train_loader = DataLoader(
         data_module.train_dataset,
-        batch_size=cfg.training.batch_size,
+        batch_size=cfg.batch_size,
         shuffle=True,
         num_workers=0,
         collate_fn=data_module.collate_fn,
@@ -82,7 +82,7 @@ def train_and_eval(cfg, trial, data_module, energy_weight, force_weight, atomic_
     )
     val_loader = DataLoader(
         data_module.val_dataset,
-        batch_size=cfg.training.batch_size,
+        batch_size=cfg.batch_size,
         shuffle=False,
         num_workers=0,
         collate_fn=data_module.collate_fn,
@@ -102,19 +102,19 @@ def train_and_eval(cfg, trial, data_module, energy_weight, force_weight, atomic_
     qaref_ph = tf.placeholder(tf.float32, shape=[None], name="Qaref")
 
     nn = NeuralNetwork(
-        F=cfg.model.num_features,
-        K=cfg.model.num_basis,
-        sr_cut=cfg.model.cutoff,
-        num_blocks=cfg.model.num_blocks,
-        num_residual_atomic=cfg.model.num_residual_atomic,
-        num_residual_interaction=cfg.model.num_residual_interaction,
-        num_residual_output=cfg.model.num_residual_output,
-        use_electrostatic=bool(cfg.model.use_electrostatic),
-        use_dispersion=bool(cfg.model.use_dispersion),
-        s6=cfg.model.grimme_s6,
-        s8=cfg.model.grimme_s8,
-        a1=cfg.model.grimme_a1,
-        a2=cfg.model.grimme_a2,
+        F=cfg.num_features,
+        K=cfg.num_basis,
+        sr_cut=cfg.cutoff,
+        num_blocks=cfg.num_blocks,
+        num_residual_atomic=cfg.num_residual_atomic,
+        num_residual_interaction=cfg.num_residual_interaction,
+        num_residual_output=cfg.num_residual_output,
+        use_electrostatic=bool(cfg.use_electrostatic),
+        use_dispersion=bool(cfg.use_dispersion),
+        s6=cfg.grimme_s6,
+        s8=cfg.grimme_s8,
+        a1=cfg.grimme_a1,
+        a2=cfg.grimme_a2,
         Eshift=e_shift,
         Escale=e_scale,
         activation_fn=shifted_softplus,
@@ -153,26 +153,26 @@ def train_and_eval(cfg, trial, data_module, energy_weight, force_weight, atomic_
         energy_weight * eloss
         + force_weight * floss
         + atomic_charge_weight * train_charge_loss
-        + cfg.training.nhlambda * nhloss
-        + cfg.training.l2lambda * l2loss
+        + cfg.nhlambda * nhloss
+        + cfg.l2lambda * l2loss
     )
     val_loss = (
         energy_weight * eloss
         + force_weight * floss
         + atomic_charge_weight * val_charge_loss
-        + cfg.training.nhlambda * nhloss
-        + cfg.training.l2lambda * l2loss
+        + cfg.nhlambda * nhloss
+        + cfg.l2lambda * l2loss
     )
 
     trainer = Trainer(
-        learning_rate=cfg.training.learning_rate,
-        decay_steps=cfg.training.decay_steps,
-        decay_rate=cfg.training.decay_rate,
+        learning_rate=cfg.learning_rate,
+        decay_steps=cfg.decay_steps,
+        decay_rate=cfg.decay_rate,
         scope="trainer",
     )
 
     with tf.name_scope("trainer_ops"):
-        train_op = trainer.build_train_op(loss, cfg.training.ema_decay, cfg.training.max_norm)
+        train_op = trainer.build_train_op(loss, cfg.ema_decay, cfg.max_norm)
         save_backups_op = trainer.save_variable_backups()
         load_ema_op = trainer.load_averaged_variables()
         restore_backups_op = trainer.restore_variable_backups()
@@ -181,7 +181,7 @@ def train_and_eval(cfg, trial, data_module, energy_weight, force_weight, atomic_
 
     with tf.Session() as sess:
         sess.run(tf.global_variables_initializer())
-        for epoch in range(cfg.training.num_epochs):
+        for epoch in range(cfg.num_epochs):
             for data, n, e, f, q, qa_ref in tqdm(train_loader, leave=False):
                 z_np = data["z"].numpy().astype(np.int32)
                 r_np = data["pos"].numpy().astype(np.float32)
@@ -202,7 +202,7 @@ def train_and_eval(cfg, trial, data_module, energy_weight, force_weight, atomic_
                     fref_ph: f_np,
                     qref_ph: q_np,
                     qaref_ph: qa_np,
-                    nn.keep_prob: cfg.training.keep_prob,
+                    nn.keep_prob: cfg.keep_prob,
                 }
                 sess.run(train_op, feed_dict=feed)
 
@@ -255,14 +255,14 @@ def train_and_eval(cfg, trial, data_module, energy_weight, force_weight, atomic_
 def objective(base_cfg, trial, max_epochs, data_module, energy_weight, force_weight, atomic_charge_weight):
     cfg = OmegaConf.create(OmegaConf.to_container(base_cfg, resolve=True))
     suggest_hparams(cfg, trial)
-    cfg.training.num_epochs = max_epochs
+    cfg.num_epochs = max_epochs
     return train_and_eval(cfg, trial, data_module, energy_weight, force_weight, atomic_charge_weight)
 
 
 
 def main():
     parser = argparse.ArgumentParser(description="Optuna/ASHA tuning for PhysNet (TF1).")
-    parser.add_argument("--config", default="config.yaml")
+    parser.add_argument("--config", default="config.txt")
     parser.add_argument("--n-trials", type=int, default=6)
     parser.add_argument("--max-epochs", type=int, default=8)
     parser.add_argument("--seed", type=int, default=42)
@@ -274,16 +274,16 @@ def main():
     tf.set_random_seed(args.seed)
 
     base_cfg = OmegaConf.load(os.path.join(os.getcwd(), args.config))
-    base_cfg.training.learning_rate = float(base_cfg.training.get("learning_rate", 1e-4))
-    base_cfg.training.decay_steps = int(base_cfg.training.get("decay_steps", 1000))
-    base_cfg.training.decay_rate = float(base_cfg.training.get("decay_rate", 0.1))
+    #base_cfg.learning_rate = float(base_cfg.get("learning_rate", 1e-4))
+    #base_cfg.decay_steps = int(base_cfg.get("decay_steps", 1000))
+    #base_cfg.decay_rate = float(base_cfg.get("decay_rate", 0.1))
 
     data_module = MelaninDatamodule(
-        num_train=base_cfg.data.num_train,
-        num_val=base_cfg.data.num_val,
-        num_test=base_cfg.data.num_test,
-        dataset=base_cfg.data.dataset,
-        data_path=base_cfg.data.data_path,
+        num_train=base_cfg.num_train,
+        num_val=base_cfg.num_val,
+        num_test=base_cfg.num_test,
+        dataset=base_cfg.dataset,
+        data_path=base_cfg.data_path,
     )
 
     energy_weight, force_weight, atomic_charge_weight = calc_loss_weights_physnet(
