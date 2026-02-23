@@ -17,7 +17,42 @@ from melanin.models.physnet.neural_network.NeuralNetwork import NeuralNetwork
 from melanin.models.physnet.neural_network.activation_fn import shifted_softplus
 from melanin.models.physnet.training.Trainer import Trainer
 
+
+
 tf.disable_v2_behavior()
+
+
+
+def _parse_cli_config(path):
+    cfg_dict = {}
+    with open(path, "r", encoding="utf-8") as handle:
+        for raw in handle:
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            if not line.startswith("--") or "=" not in line:
+                continue
+            key, value = line[2:].split("=", 1)
+            key = key.strip()
+            value = value.strip()
+
+            if value.lower() in {"true", "false"}:
+                parsed = value.lower() == "true"
+            else:
+                try:
+                    parsed = int(value)
+                except ValueError:
+                    try:
+                        parsed = float(value)
+                    except ValueError:
+                        parsed = value
+
+            if key == "num_valid":
+                key = "num_val"
+
+            cfg_dict[key] = parsed
+
+    return OmegaConf.create(cfg_dict)
 
 
 
@@ -273,9 +308,7 @@ def main():
     torch.manual_seed(args.seed)
     tf.set_random_seed(args.seed)
 
-    #base_cfg = OmegaConf.load(os.path.join(os.getcwd(), args.config))
-    base_cfg = parser.parse_args(["@"+args.config])
-
+    base_cfg = _parse_cli_config(os.path.join(os.getcwd(), args.config))
     #base_cfg.learning_rate = float(base_cfg.get("learning_rate", 1e-4))
     #base_cfg.decay_steps = int(base_cfg.get("decay_steps", 1000))
     #base_cfg.decay_rate = float(base_cfg.get("decay_rate", 0.1))
