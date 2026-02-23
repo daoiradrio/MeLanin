@@ -273,7 +273,9 @@ def main():
     torch.manual_seed(args.seed)
     tf.set_random_seed(args.seed)
 
-    base_cfg = OmegaConf.load(os.path.join(os.getcwd(), args.config))
+    #base_cfg = OmegaConf.load(os.path.join(os.getcwd(), args.config))
+    base_cfg = parser.parse_args(["@"+args.config])
+
     #base_cfg.learning_rate = float(base_cfg.get("learning_rate", 1e-4))
     #base_cfg.decay_steps = int(base_cfg.get("decay_steps", 1000))
     #base_cfg.decay_rate = float(base_cfg.get("decay_rate", 0.1))
