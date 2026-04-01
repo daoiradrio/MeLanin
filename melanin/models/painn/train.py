@@ -78,7 +78,7 @@ def main():
         ]
     )
 
-    energy_weight, force_weight = calc_loss_weights_spk(melanin_data.train_dataloader())
+    energy_weight, force_weight = calc_loss_weights_spk(melanin_data.train_dataset)
     output_energy = spk.task.ModelOutput(
         name="energy",
         loss_fn=torch.nn.MSELoss(),
@@ -122,6 +122,7 @@ def main():
     )
 
     trainer.fit(task, datamodule=melanin_data)
+    trainer.test(task, datamodule=melanin_data, ckpt_path=os.path.join(log_dir, "best_model.ckpt"))
 
 
 

@@ -150,8 +150,8 @@ def main():
             F_mse = (F_batch_mse / N).mean()
             mae = mae_fn(E_pred, E)
             mse = energy_weight * mse_fn(E_pred, E) + forces_weight * F_mse
-            val_mse += (mse - val_mse) / (i + 1)
-            val_mae += (mae - val_mae) / (i + 1)
+            val_mse += (mse.detach() - val_mse) / (i + 1)
+            val_mae += (mae.detach() - val_mae) / (i + 1)
         if epoch < cfg.training.num_warmup_epochs:
             lr_warmup.step()
         else:
@@ -184,10 +184,12 @@ def main():
         F_mse = (F_batch_mse / N).mean()
         mae = mae_fn(E_pred, E)
         mse = energy_weight * mse_fn(E_pred, E) + forces_weight * F_mse
-        test_mse += (mse - test_mse) / (i + 1)
-        test_mae += (mae - test_mae) / (i + 1)
+        test_mse += (mse.detach() - test_mse) / (i + 1)
+        test_mae += (mae.detach() - test_mae) / (i + 1)
     print()
     print(f"Test MSE = {test_mse:10.5f}, Test MAE = {test_mae:10.5f}")
+    with open(os.path.join(chkpt_dir, "test_loss.dat"), "a") as f:
+        print(f"{test_mse:.8f},{test_mae:.8f}", file=f)
 
 
 

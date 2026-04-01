@@ -1,6 +1,6 @@
 model:
-  num_feats: 32
-  num_rbf: 32
+  num_feats: 38
+  num_rbf: 24
   num_interact: 3
   cutoff: 5.0
 data:

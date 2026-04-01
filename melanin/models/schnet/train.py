@@ -67,7 +67,7 @@ def main():
         radial_basis=spk.nn.GaussianRBF(n_rbf=cfg.model.num_rbf, cutoff=cfg.model.cutoff),
         cutoff_fn=spk.nn.CosineCutoff(cfg.model.cutoff),
         activation=torch.nn.SiLU(),
-        n_filters=2,
+        n_filters=3,
         nuclear_embedding=nn.Embedding(11, cfg.model.num_feats)
     )
 
@@ -128,6 +128,7 @@ def main():
     )
 
     trainer.fit(task, datamodule=melanin_data)
+    trainer.test(task, datamodule=melanin_data, ckpt_path=os.path.join(log_dir, "best_model.ckpt"))
 
 
 
