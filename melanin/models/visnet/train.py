@@ -4,6 +4,9 @@ multiprocessing.set_start_method("fork")
 import os
 import torch
 import shutil
+import random
+
+import numpy as np
 
 from omegaconf import OmegaConf
 from melanin.models.visnet import create_model
@@ -15,7 +18,15 @@ from tqdm import tqdm
 
 
 
-torch.manual_seed(42)
+RANDOM_SEED = 42
+
+np.random.seed(RANDOM_SEED)
+torch.manual_seed(RANDOM_SEED)
+torch.cuda.manual_seed_all(RANDOM_SEED)
+random.seed(RANDOM_SEED)
+
+torch.backends.cudnn.deterministic = True
+torch.backends.cudnn.benchmark = False
 
 
 

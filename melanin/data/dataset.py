@@ -10,11 +10,6 @@ from tqdm import tqdm
 
 
 
-random.seed(42)
-np.random.seed(42)
-
-
-
 class MelaninDataset(Dataset):
 
     def __init__(self, num_samples, N, Z, R, E, F, Q, Qa):

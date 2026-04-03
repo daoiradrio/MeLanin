@@ -1,6 +1,7 @@
 import os
 import torch
 import torchmetrics
+import random
 
 import schnetpack as spk
 import pytorch_lightning as pl
@@ -9,6 +10,19 @@ import numpy as np
 
 from melanin.data.utils import prepare_aimd_database, calc_loss_weights_spk
 from omegaconf import OmegaConf
+from ase import Atoms
+
+
+
+RANDOM_SEED = 42
+
+np.random.seed(RANDOM_SEED)
+torch.manual_seed(RANDOM_SEED)
+torch.cuda.manual_seed_all(RANDOM_SEED)
+random.seed(RANDOM_SEED)
+
+torch.backends.cudnn.deterministic = True
+torch.backends.cudnn.benchmark = False
 
 
 
@@ -24,10 +38,10 @@ def main():
         )
     )
 
-    if os.path.exists(f"{cfg.data.dataset}.db") is False:
+    if os.path.exists(os.path.join(os.getcwd(), f"{cfg.data.dataset}.db")) is False:
         prepare_aimd_database(cfg.data.dataset)
     melanin_data = spk.data.AtomsDataModule(
-        datapath=f"{cfg.data.dataset}.db",
+        datapath=os.path.join(os.getcwd(), f"{cfg.data.dataset}.db"),
         batch_size=cfg.training.batch_size,
         num_train=cfg.data.num_train,
         num_val=cfg.data.num_val,
@@ -120,7 +134,7 @@ def main():
         logger=pl.loggers.CSVLogger(save_dir=log_dir),
         callbacks=[
             spk.train.ModelCheckpoint(
-                model_path=os.path.join(log_dir, "best_model"),
+                model_path=os.path.join(log_dir, "best_model.ckpt"),
                 monitor="val_energy_MAE",
                 save_top_k=1
             )
@@ -128,7 +142,26 @@ def main():
     )
 
     trainer.fit(task, datamodule=melanin_data)
-    trainer.test(task, datamodule=melanin_data, ckpt_path=os.path.join(log_dir, "best_model.ckpt"))
+    
+    converter = spk.interfaces.AtomsConverter(
+        neighbor_list=spk.transform.ASENeighborList(cutoff=cfg.model.cutoff),
+        dtype=torch.float32
+    )
+
+    abs_errs = []
+    for i in range(cfg.data.num_test):
+        sample = melanin_data.test_dataset[i]
+        E = sample["energy"].item()
+        atoms = Atoms(
+            numbers=sample["_atomic_numbers"].numpy(),
+            positions=sample["_positions"].numpy()
+        )
+        inputs = converter(atoms)
+        out = model(inputs)
+        E_pred = out["energy"].item()
+        abs_errs.append(np.abs(E - E_pred).item())
+    with open(os.path.join(log_dir, "test_mae.dat"), "w") as f:
+        print(f"{np.mean(abs_errs):.6f}", file=f)
 
 
 

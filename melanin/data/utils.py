@@ -56,7 +56,7 @@ def prepare_aimd_database(dataset):
         properties_list.append(properties)
     
     new_dataset = spk.data.ASEAtomsData.create(
-        f"{dataset}.db",
+        os.path.join(os.getcwd(), f"{dataset}.db"),
         distance_unit="Ang",
         property_unit_dict={"energy": "a.u.", "forces": "a.u."}
     )
