@@ -1,11 +1,11 @@
 model:
-  num_feats: 100
+  num_feats: 64
   num_rbf: 24
-  num_interact: 4
-  cutoff: 2.5
+  num_interact: 3
+  cutoff: 5.0
 data:
-  dataset: monomer
-  num_train: 5400
+  dataset: tetramer
+  num_train: 54000
   num_val: 2500
   num_test: 2500
 training:

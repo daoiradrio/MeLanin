@@ -1,5 +1,5 @@
 model:
-  lmax: 2
+  lmax: 1
   vecnorm_type: None
   trainable_vecnorm: False
   num_heads: 2
@@ -16,15 +16,15 @@ model:
 data:
   dataset: monomer
   data_path: melanin_data
-  num_train: 54000
+  num_train: 5400
   num_val: 2500
   num_test: 2500
 training:
   device: cpu
   log_dir: visnet_logs
   batch_size: 32
-  num_epochs: 30
-  num_warmup_epochs: 3
+  num_epochs: 2
+  num_warmup_epochs: 1
   lr_start: 0.000001
   lr_max: 0.0003
   eta_min: 0.00001
