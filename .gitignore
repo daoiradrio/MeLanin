@@ -13,4 +13,4 @@ qm9tut
 *.log
 *keep1.0
 .DS_Store
-temp.py
+temp.py.vscode/
