@@ -10,7 +10,7 @@ import numpy as np
 
 from omegaconf import OmegaConf
 from melanin.models.visnet import create_model
-from melanin.data.dataset import MelaninDatamodule
+from melanin.data.dataset import MelaninDatamodule, MixMelaninDatamodule
 from melanin.data.utils import calc_loss_weights_visnet
 from torch.utils.data import DataLoader
 from math import ceil
@@ -33,13 +33,21 @@ torch.backends.cudnn.benchmark = False
 def main():
     cfg = OmegaConf.load(os.path.join(os.getcwd(), "config.yaml"))
 
-    data_module = MelaninDatamodule(
-        num_train=cfg.data.num_train,
-        num_val=cfg.data.num_val,
-        num_test=cfg.data.num_test,
-        dataset=cfg.data.dataset,
-        data_path=cfg.data.data_path
-    )
+    if str(cfg.data.dataset).lower() == "mix":
+        data_module = MixMelaninDatamodule(
+            num_train=cfg.data.num_train,
+            num_val=cfg.data.num_val,
+            num_test=cfg.data.num_test,
+            data_path=cfg.data.data_path
+        )
+    else:
+        data_module = MelaninDatamodule(
+            num_train=cfg.data.num_train,
+            num_val=cfg.data.num_val,
+            num_test=cfg.data.num_test,
+            dataset=cfg.data.dataset,
+            data_path=cfg.data.data_path
+        )
 
     train_dataloader = DataLoader(
         data_module.train_dataset,
@@ -72,7 +80,9 @@ def main():
         drop_last=True
     )
 
-    energy_weight, forces_weight = calc_loss_weights_visnet(data_module.train_dataset)
+    #energy_weight, forces_weight = calc_loss_weights_visnet(data_module.train_dataset)
+    energy_weight = 1.0
+    forces_weight = 0.1
 
     model = create_model(cfg)
     num_params = sum(p.numel() for p in model.parameters() if p.requires_grad)

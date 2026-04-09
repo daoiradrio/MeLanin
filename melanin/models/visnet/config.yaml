@@ -3,8 +3,8 @@ model:
   vecnorm_type: None
   trainable_vecnorm: False
   num_heads: 2
-  hidden_channels: 32
-  num_rbf: 24
+  hidden_channels: 16
+  num_rbf: 16
   rbf_type: gauss
   trainable_rbf: False
   activation: silu
@@ -14,18 +14,18 @@ model:
   num_layers: 3
   max_num_neighbors: 100
 data:
-  dataset: monomer
+  dataset: mix
   data_path: melanin_data
-  num_train: 5400
-  num_val: 2500
-  num_test: 2500
+  num_train: 5055
+  num_val: 650
+  num_test: 650
 training:
   device: cpu
   log_dir: visnet_logs
   batch_size: 32
-  num_epochs: 2
-  num_warmup_epochs: 1
+  num_epochs: 30
+  num_warmup_epochs: 3
   lr_start: 0.000001
   lr_max: 0.0003
-  eta_min: 0.00001
-  weight_decay: 0.001
+  eta_min: 0.000001
+  weight_decay: 0.0001

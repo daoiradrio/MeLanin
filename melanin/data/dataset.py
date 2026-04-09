@@ -347,6 +347,12 @@ class MixMelaninDatamodule(torch.nn.Module):
             repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
             mix_min_root = os.path.join(repo_root, "assets", "MIX_MIN")
 
+        atomrefs = np.loadtxt(
+            os.path.join(mix_min_root, "atomrefs.dat"),
+            usecols=(1,),
+            dtype=np.float32
+        )
+
         all_num_atoms = []
         all_atomic_numbers = []
         all_positions = []
@@ -422,7 +428,8 @@ class MixMelaninDatamodule(torch.nn.Module):
                         f"but NUM_ATOMS_MAX={NUM_ATOMS_MAX}."
                     )
 
-                energy = float(np.loadtxt(energy_path))
+                atomref_energy = np.sum(atomrefs[np.asarray(atomic_numbers, dtype=np.int64)])
+                energy = float(np.loadtxt(energy_path) - atomref_energy)
 
                 forces_values = np.asarray(np.loadtxt(forces_path), dtype=np.float32).reshape(-1)
                 if forces_values.size != 3 * num_atoms:
