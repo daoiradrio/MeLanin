@@ -7,7 +7,7 @@ import schnetpack as spk
 import pytorch_lightning as pl
 import numpy as np
 
-from melanin.data.utils import prepare_aimd_database, calc_loss_weights_spk
+from melanin.data.utils import prepare_aimd_database, prepare_mix_database
 from omegaconf import OmegaConf
 from ase import Atoms
 
@@ -28,16 +28,27 @@ torch.backends.cudnn.benchmark = False
 def main():
     cfg = OmegaConf.load(os.path.join(os.getcwd(), "config.yaml"))
 
-    atomrefs = torch.from_numpy(
-        np.loadtxt(
-            os.path.join(os.getenv("HOME"), "MeLanin/assets/single_atom_energies/atomrefs.dat"),
-            usecols=(1,),
-            dtype=np.float64
+    if cfg.data.dataset == "mix":
+        atomrefs = torch.from_numpy(
+            np.loadtxt(
+                os.path.join(os.getenv("HOME"), "MeLanin/assets/MIX_MIN/atomrefs.dat"),
+                usecols=(1,),
+                dtype=np.float64
+            )
         )
-    )
+        if os.path.exists(f"{cfg.data.dataset}.db") is False:
+            prepare_mix_database(cfg.data.dataset)
+    else:
+        atomrefs = torch.from_numpy(
+            np.loadtxt(
+                os.path.join(os.getenv("HOME"), "MeLanin/assets/single_atom_energies/atomrefs.dat"),
+                usecols=(1,),
+                dtype=np.float64
+            )
+        )
+        if os.path.exists(f"{cfg.data.dataset}.db") is False:
+            prepare_aimd_database(cfg.data.dataset)
 
-    if os.path.exists(f"{cfg.data.dataset}.db") is False:
-        prepare_aimd_database(cfg.data.dataset)
     melanin_data = spk.data.AtomsDataModule(
         datapath=f"{cfg.data.dataset}.db",
         batch_size=cfg.training.batch_size,
@@ -92,7 +103,10 @@ def main():
         ]
     )
 
-    energy_weight, force_weight = calc_loss_weights_spk(melanin_data.train_dataset)
+    #energy_weight, force_weight = calc_loss_weights_spk(melanin_data.train_dataset)
+    energy_weight = 0.1
+    force_weight = 1.0
+
     output_energy = spk.task.ModelOutput(
         name="energy",
         loss_fn=torch.nn.MSELoss(),

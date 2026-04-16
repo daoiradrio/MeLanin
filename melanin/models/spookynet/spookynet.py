@@ -245,9 +245,11 @@ class SpookyNet(nn.Module):
             self.charge_embedding = NonlinearElectronicEmbedding(
                 self.num_features, self.num_residual_electron, activation
             )
+            '''
             self.magmom_embedding = NonlinearElectronicEmbedding(
                 self.num_features, self.num_residual_electron, activation
             )
+            '''
         else:
             self.charge_embedding = ElectronicEmbedding(
                 self.num_features,
@@ -255,12 +257,14 @@ class SpookyNet(nn.Module):
                 activation,
                 is_charge=True,
             )
+            '''
             self.magmom_embedding = ElectronicEmbedding(
                 self.num_features,
                 self.num_residual_electron,
                 activation,
                 is_charge=False,
             )
+            '''
 
         # radial basis functions
         if self.basis_functions == "exp-gaussian":
@@ -721,8 +725,8 @@ class SpookyNet(nn.Module):
         else:
             electronic_mask = None
         q = self.charge_embedding(z, Q, num_batch, batch_seg, electronic_mask)
-        s = self.magmom_embedding(z, S, num_batch, batch_seg, electronic_mask)
-        x = z + q + s
+        #s = self.magmom_embedding(z, S, num_batch, batch_seg, electronic_mask)
+        x = z + q# + s
 
         # initialize dropout mask
         dropout_mask = torch.ones((num_batch, 1), dtype=x.dtype, device=x.device)

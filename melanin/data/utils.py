@@ -17,7 +17,7 @@ from ase.io import read
 
 
 def prepare_mix_database(
-    output_db_path="mixed.db",
+    output_db_path="mix",
     mix_min_root=None,
     oligomers=("dimer", "trimer", "tetramer"),
     shuffle=True,
@@ -110,7 +110,7 @@ def prepare_mix_database(
         atoms_list = [atoms_list[i] for i in perm]
         properties_list = [properties_list[i] for i in perm]
 
-    db_path = output_db_path
+    db_path = f"{output_db_path}.db"
     if not os.path.isabs(db_path):
         db_path = os.path.join(os.getcwd(), db_path)
 

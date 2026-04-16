@@ -81,8 +81,8 @@ def main():
     )
 
     #energy_weight, forces_weight = calc_loss_weights_visnet(data_module.train_dataset)
-    energy_weight = 1.0
-    forces_weight = 0.1
+    energy_weight = 0.1
+    forces_weight = 1.0
 
     model = create_model(cfg)
     num_params = sum(p.numel() for p in model.parameters() if p.requires_grad)
