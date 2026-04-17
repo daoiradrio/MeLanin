@@ -7,7 +7,7 @@ import shutil
 
 from omegaconf import OmegaConf
 from melanin.models.spookynet import SpookyNet
-from melanin.data.dataset import MelaninDatamodule
+from melanin.data.dataset import MelaninDatamodule, MixMelaninDatamodule
 from torch.utils.data import DataLoader
 from math import ceil
 from tqdm import tqdm
@@ -109,13 +109,21 @@ def compute_neighbor_list(pos, batch, cutoff, max_num_neighbors):
 def main():
     cfg = OmegaConf.load(os.path.join(os.getcwd(), "config.yaml"))
 
-    data_module = MelaninDatamodule(
-        num_train=cfg.data.num_train,
-        num_val=cfg.data.num_val,
-        num_test=cfg.data.num_test,
-        dataset=cfg.data.dataset,
-        data_path=cfg.data.data_path
-    )
+    if str(cfg.data.dataset).lower() == "mix":
+        data_module = MixMelaninDatamodule(
+            num_train=cfg.data.num_train,
+            num_val=cfg.data.num_val,
+            num_test=cfg.data.num_test,
+            data_path=cfg.data.data_path
+        )
+    else:
+        data_module = MelaninDatamodule(
+            num_train=cfg.data.num_train,
+            num_val=cfg.data.num_val,
+            num_test=cfg.data.num_test,
+            dataset=cfg.data.dataset,
+            data_path=cfg.data.data_path
+        )
 
     train_dataloader = DataLoader(
         data_module.train_dataset,
@@ -420,59 +428,58 @@ def main():
     test_mse = 0
     test_mae = 0
     model.eval()
-    with torch.no_grad():
-        for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(test_dataloader), total=num_test_batches, leave=False):
-            # Prepare SpookyNet inputs
-            Z = data["z"].to(torch.device(cfg.training.device))
-            R = data["pos"].to(torch.device(cfg.training.device))
-            batch_seg = data["batch"].to(torch.device(cfg.training.device))
-            E = E.squeeze().to(torch.device(cfg.training.device))
-            F = F.to(torch.device(cfg.training.device))
+    for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(test_dataloader), total=num_test_batches, leave=False):
+        # Prepare SpookyNet inputs
+        Z = data["z"].to(torch.device(cfg.training.device))
+        R = data["pos"].to(torch.device(cfg.training.device))
+        batch_seg = data["batch"].to(torch.device(cfg.training.device))
+        E = E.squeeze().to(torch.device(cfg.training.device))
+        F = F.to(torch.device(cfg.training.device))
             
-            # Get total charge and spin for each molecule
-            Q_total = Q.to(torch.device(cfg.training.device))
-            if Q_total.dim() == 2:
-                Q_total = Q_total.squeeze(-1)
+        # Get total charge and spin for each molecule
+        Q_total = Q.to(torch.device(cfg.training.device))
+        if Q_total.dim() == 2:
+            Q_total = Q_total.squeeze(-1)
             
-            # Spin defaults to 0 (singlet)
-            S_total = torch.zeros(cfg.training.batch_size, device=R.device, dtype=R.dtype)
+        # Spin defaults to 0 (singlet)
+        S_total = torch.zeros(cfg.training.batch_size, device=R.device, dtype=R.dtype)
             
-            # Compute neighbor list
-            idx_i, idx_j = compute_neighbor_list(
-                R, batch_seg, cfg.model.cutoff, cfg.model.max_num_neighbors
-            )
+        # Compute neighbor list
+        idx_i, idx_j = compute_neighbor_list(
+            R, batch_seg, cfg.model.cutoff, cfg.model.max_num_neighbors
+        )
             
-            # Enable gradient for positions
-            R.requires_grad_(True)
+        # Enable gradient for positions
+        R.requires_grad_(True)
             
-            # Forward pass
-            energy, forces, dipole, f, ea, qa, ea_rep, ea_ele, ea_vdw, pa, c6 = model(
-                Z=Z,
-                Q=Q_total,
-                S=S_total,
-                R=R,
-                idx_i=idx_i,
-                idx_j=idx_j,
-                num_batch=cfg.training.batch_size,
-                batch_seg=batch_seg,
-                create_graph=False,
-                use_forces=True,
-                use_dipole=False
-            )
+        # Forward pass
+        energy, forces, dipole, f, ea, qa, ea_rep, ea_ele, ea_vdw, pa, c6 = model(
+            Z=Z,
+            Q=Q_total,
+            S=S_total,
+            R=R,
+            idx_i=idx_i,
+            idx_j=idx_j,
+            num_batch=cfg.training.batch_size,
+            batch_seg=batch_seg,
+            create_graph=False,
+            use_forces=True,
+            use_dipole=False
+        )
             
-            # Compute force loss
-            F_diff = (forces - F)**2
-            F_sample_mse = F_diff.mean(dim=-1)
-            F_batch_mse = torch.zeros(cfg.training.batch_size, device=F_sample_mse.device)
-            F_batch_mse.index_add_(0, batch_seg, F_sample_mse)
-            F_mse = (F_batch_mse / N).mean()
+        # Compute force loss
+        F_diff = (forces - F)**2
+        F_sample_mse = F_diff.mean(dim=-1)
+        F_batch_mse = torch.zeros(cfg.training.batch_size, device=F_sample_mse.device)
+        F_batch_mse.index_add_(0, batch_seg, F_sample_mse)
+        F_mse = (F_batch_mse / N).mean()
             
-            # Compute energy loss
-            mae = mae_fn(energy, E)
-            mse = mse_fn(energy, E) + F_mse
+        # Compute energy loss
+        mae = mae_fn(energy, E)
+        mse = mse_fn(energy, E) + F_mse
             
-            test_mse += (mse - test_mse) / (i + 1)
-            test_mae += (mae - test_mae) / (i + 1)
+        test_mse += (mse - test_mse) / (i + 1)
+        test_mae += (mae - test_mae) / (i + 1)
             
     print()
     print(f"Test MSE = {test_mse:10.5f}, Test MAE = {test_mae:10.5f}")

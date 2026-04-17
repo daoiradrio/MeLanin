@@ -1,10 +1,10 @@
 model:
   activation: swish
-  num_features: 32
+  num_features: 18
   num_basis_functions: 24
   num_modules: 3
-  num_residual_electron: 1
-  num_residual_pre: 1
+  num_residual_electron: 0
+  num_residual_pre: 0
   num_residual_local_x: 0
   num_residual_local_s: 0
   num_residual_local_p: 0
@@ -13,7 +13,7 @@ model:
   num_residual_nonlocal_q: 0
   num_residual_nonlocal_k: 0
   num_residual_nonlocal_v: 0
-  num_residual_post: 1
+  num_residual_post: 0
   num_residual_output: 0
   basis_functions: gaussian
   exp_weighting: false
@@ -26,16 +26,16 @@ model:
   use_nonlinear_embedding: false
   use_nonlocal_attention: false
   compute_d4_atomic: false
-  module_keep_prob: 1.0
+  module_keep_prob: 0.75
   Zmax: 11
   zero_init: true
   max_num_neighbors: 100
 data:
-  dataset: monomer
+  dataset: mix
   data_path: melanin_data
-  num_train: 2500
-  num_val: 2500
-  num_test: 2500
+  num_train: 5350
+  num_val: 500
+  num_test: 500
 training:
   device: cpu
   log_dir: spookynet_logs
@@ -44,5 +44,5 @@ training:
   num_warmup_epochs: 3
   lr_start: 0.0000001
   lr_max: 0.0003
-  eta_min: 0.00001
-  weight_decay: 0.0001
+  eta_min: 0.000001
+  weight_decay: 0.001
