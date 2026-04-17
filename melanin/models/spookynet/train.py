@@ -49,9 +49,12 @@ def compute_neighbor_list(pos, batch, cutoff, max_num_neighbors):
         indices = torch.where(mask)[0]
         n_atoms = indices.shape[0]
         
-        # Create all pairs (including self-interactions)
+        # Create all pairs and remove self-interactions (i == j)
         i_idx = indices.repeat_interleave(n_atoms)
         j_idx = indices.repeat(n_atoms)
+        non_self = i_idx != j_idx
+        i_idx = i_idx[non_self]
+        j_idx = j_idx[non_self]
         
         # Compute distances for this batch
         pos_i = pos[i_idx]
@@ -288,6 +291,59 @@ def main():
             optimizer.step()
             
         model.eval()
+        for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(val_dataloader), total=num_val_batches, leave=False):
+            # Prepare SpookyNet inputs
+            Z = data["z"].to(torch.device(cfg.training.device))
+            R = data["pos"].to(torch.device(cfg.training.device))
+            batch_seg = data["batch"].to(torch.device(cfg.training.device))
+            E = E.squeeze().to(torch.device(cfg.training.device))
+            F = F.to(torch.device(cfg.training.device))
+                
+            # Get total charge and spin for each molecule
+            Q_total = Q.to(torch.device(cfg.training.device))
+            if Q_total.dim() == 2:
+                Q_total = Q_total.squeeze(-1)
+                
+            # Spin defaults to 0 (singlet)
+            S_total = torch.zeros(cfg.training.batch_size, device=R.device, dtype=R.dtype)
+                
+            # Compute neighbor list
+            idx_i, idx_j = compute_neighbor_list(
+                R, batch_seg, cfg.model.cutoff, cfg.model.max_num_neighbors
+            )
+                
+            # Enable gradient for positions
+            R.requires_grad_(True)
+                
+            # Forward pass
+            energy, forces, dipole, f, ea, qa, ea_rep, ea_ele, ea_vdw, pa, c6 = model(
+                Z=Z,
+                Q=Q_total,
+                S=S_total,
+                R=R,
+                idx_i=idx_i,
+                idx_j=idx_j,
+                num_batch=cfg.training.batch_size,
+                batch_seg=batch_seg,
+                #create_graph=False,
+                use_forces=True,
+                use_dipole=False
+            )
+                
+            # Compute force loss
+            F_diff = (forces - F)**2
+            F_sample_mse = F_diff.mean(dim=-1)
+            F_batch_mse = torch.zeros(cfg.training.batch_size, device=F_sample_mse.device)
+            F_batch_mse.index_add_(0, batch_seg, F_sample_mse)
+            F_mse = (F_batch_mse / N).mean()
+                
+            # Compute energy loss
+            mae = mae_fn(energy, E)
+            mse = mse_fn(energy, E) + F_mse
+                
+            val_mse += (mse - val_mse) / (i + 1)
+            val_mae += (mae - val_mae) / (i + 1)
+        '''
         with torch.no_grad():
             for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(val_dataloader), total=num_val_batches, leave=False):
                 # Prepare SpookyNet inputs
@@ -341,6 +397,7 @@ def main():
                 
                 val_mse += (mse - val_mse) / (i + 1)
                 val_mae += (mae - val_mae) / (i + 1)
+        '''
                 
         if epoch < cfg.training.num_warmup_epochs:
             lr_warmup.step()

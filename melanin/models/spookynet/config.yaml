@@ -33,7 +33,7 @@ model:
 data:
   dataset: monomer
   data_path: melanin_data
-  num_train: 54000
+  num_train: 2500
   num_val: 2500
   num_test: 2500
 training:

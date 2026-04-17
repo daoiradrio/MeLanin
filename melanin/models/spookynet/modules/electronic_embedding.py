@@ -81,6 +81,7 @@ class ElectronicEmbedding(nn.Module):
         if batch_seg is None:  # assume a single batch
             batch_seg = torch.zeros(x.size(0), dtype=torch.int64, device=x.device)
         q = self.linear_q(x)  # queries
+        #print(q)
         if self.is_charge:
             e = F.relu(torch.stack([E, -E], dim=-1))
         else:
