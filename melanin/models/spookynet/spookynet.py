@@ -138,6 +138,7 @@ class SpookyNet(nn.Module):
         use_d4_dispersion=True,
         use_irreps=True,
         use_nonlinear_embedding=False,
+        use_nonlocal_attention=True,
         compute_d4_atomic=False,
         module_keep_prob=1.0,
         load_from=None,
@@ -216,6 +217,8 @@ class SpookyNet(nn.Module):
         self.compute_d4_atomic = compute_d4_atomic
         self.module_keep_prob = module_keep_prob
         self.Zmax = Zmax
+
+        self.use_nonlocal_attention = use_nonlocal_attention
 
         # for performing module dropout
         if self.module_keep_prob < 0.0 or self.module_keep_prob > 1.0:
@@ -312,6 +315,7 @@ class SpookyNet(nn.Module):
                     num_residual_post=self.num_residual_post,
                     num_residual_output=self.num_residual_output,
                     activation=self.activation,
+                    use_nonlocal_attention=self.use_nonlocal_attention
                 )
                 for i in range(self.num_modules)
             ]

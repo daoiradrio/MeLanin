@@ -171,6 +171,7 @@ def main():
         use_d4_dispersion=cfg.model.use_d4_dispersion,
         use_irreps=cfg.model.use_irreps,
         use_nonlinear_embedding=cfg.model.use_nonlinear_embedding,
+        use_nonlocal_attention=cfg.model.use_nonlocal_attention,
         compute_d4_atomic=cfg.model.compute_d4_atomic,
         module_keep_prob=cfg.model.module_keep_prob,
         Zmax=cfg.model.Zmax,

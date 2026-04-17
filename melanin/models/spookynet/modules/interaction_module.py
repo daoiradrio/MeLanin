@@ -56,9 +56,11 @@ class InteractionModule(nn.Module):
         num_residual_post: int,
         num_residual_output: int,
         activation: str = "swish",
+        use_nonlocal_attention: bool = True,
     ) -> None:
         """ Initializes the InteractionModule class. """
         super(InteractionModule, self).__init__()
+        self.use_nonlocal_attention = use_nonlocal_attention
         # initialize modules
         self.local_interaction = LocalInteraction(
             num_features=num_features,
@@ -70,13 +72,14 @@ class InteractionModule(nn.Module):
             num_residual=num_residual_local,
             activation=activation,
         )
-        self.nonlocal_interaction = NonlocalInteraction(
-            num_features=num_features,
-            num_residual_q=num_residual_nonlocal_q,
-            num_residual_k=num_residual_nonlocal_k,
-            num_residual_v=num_residual_nonlocal_v,
-            activation=activation,
-        )
+        if self.use_nonlocal_attention:
+            self.nonlocal_interaction = NonlocalInteraction(
+                num_features=num_features,
+                num_residual_q=num_residual_nonlocal_q,
+                num_residual_k=num_residual_nonlocal_k,
+                num_residual_v=num_residual_nonlocal_v,
+                activation=activation,
+            )
         self.residual_pre = ResidualStack(num_features, num_residual_pre, activation)
         self.residual_post = ResidualStack(num_features, num_residual_post, activation)
         self.resblock = ResidualMLP(
@@ -130,6 +133,8 @@ class InteractionModule(nn.Module):
         """
         x = self.residual_pre(x)
         l = self.local_interaction(x, rbf, pij, dij, idx_i, idx_j)
-        n = self.nonlocal_interaction(x, num_batch, batch_seg, mask)
-        x = self.residual_post(x + l + n)
+        if self.use_nonlocal_attention:
+            x = self.residual_post(x + l + self.nonlocal_interaction(x, num_batch, batch_seg, mask))
+        else:
+            x = self.residual_post(x + l)
         return x, self.resblock(x)

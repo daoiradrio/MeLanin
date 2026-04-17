@@ -1,6 +1,6 @@
 model:
   activation: swish
-  num_features: 29
+  num_features: 32
   num_basis_functions: 24
   num_modules: 3
   num_residual_electron: 1
@@ -24,6 +24,7 @@ model:
   use_d4_dispersion: false
   use_irreps: false
   use_nonlinear_embedding: false
+  use_nonlocal_attention: false
   compute_d4_atomic: false
   module_keep_prob: 1.0
   Zmax: 11
