@@ -3,7 +3,7 @@ model:
   vecnorm_type: None
   trainable_vecnorm: False
   num_heads: 2
-  hidden_channels: 24
+  hidden_channels: 16
   num_rbf: 24
   rbf_type: gauss
   trainable_rbf: False
@@ -26,6 +26,6 @@ training:
   num_epochs: 50
   num_warmup_epochs: 3
   lr_start: 0.000001
-  lr_max: 0.0005
+  lr_max: 0.0003
   eta_min: 0.000001
-  weight_decay: 0.0001
+  weight_decay: 0.001

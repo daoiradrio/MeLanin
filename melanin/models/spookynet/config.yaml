@@ -1,6 +1,6 @@
 model:
   activation: swish
-  num_features: 18
+  num_features: 32
   num_basis_functions: 24
   num_modules: 3
   num_residual_electron: 0
@@ -26,16 +26,16 @@ model:
   use_nonlinear_embedding: false
   use_nonlocal_attention: false
   compute_d4_atomic: false
-  module_keep_prob: 0.75
+  module_keep_prob: 1.0
   Zmax: 11
   zero_init: true
   max_num_neighbors: 100
 data:
-  dataset: mix
+  dataset: open_tetramer
   data_path: melanin_data
-  num_train: 5350
-  num_val: 500
-  num_test: 500
+  num_train: 54000
+  num_val: 2500
+  num_test: 2500
 training:
   device: cpu
   log_dir: spookynet_logs
@@ -45,4 +45,4 @@ training:
   lr_start: 0.0000001
   lr_max: 0.0003
   eta_min: 0.000001
-  weight_decay: 0.001
+  weight_decay: 0.00001

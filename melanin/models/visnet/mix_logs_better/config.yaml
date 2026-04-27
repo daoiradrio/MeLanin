@@ -1,0 +1,31 @@
+model:
+  lmax: 1
+  vecnorm_type: None
+  trainable_vecnorm: False
+  num_heads: 2
+  hidden_channels: 24
+  num_rbf: 24
+  rbf_type: gauss
+  trainable_rbf: False
+  activation: silu
+  attn_activation: silu
+  max_z: 11
+  cutoff: 5.0
+  num_layers: 3
+  max_num_neighbors: 100
+data:
+  dataset: mix
+  data_path: melanin_data
+  num_train: 5350
+  num_val: 500
+  num_test: 500
+training:
+  device: cpu
+  log_dir: visnet_logs
+  batch_size: 32
+  num_epochs: 50
+  num_warmup_epochs: 3
+  lr_start: 0.000001
+  lr_max: 0.0005
+  eta_min: 0.000001
+  weight_decay: 0.0001

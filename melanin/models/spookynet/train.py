@@ -238,6 +238,7 @@ def main():
         model.train()
         for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(train_dataloader), total=num_train_batches, leave=False):
             # Prepare SpookyNet inputs
+            N = N.float().to(torch.device(cfg.training.device))
             Z = data["z"].to(torch.device(cfg.training.device))
             R = data["pos"].to(torch.device(cfg.training.device))
             batch_seg = data["batch"].to(torch.device(cfg.training.device))
@@ -278,7 +279,7 @@ def main():
                 use_dipole=False
             )
             
-            # Compute force loss (same as VisNet)
+            # Compute force loss
             F_diff = (forces - F)**2
             F_sample_mse = F_diff.mean(dim=-1)
             F_batch_mse = torch.zeros(cfg.training.batch_size, device=F_sample_mse.device)
@@ -301,6 +302,7 @@ def main():
         model.eval()
         for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(val_dataloader), total=num_val_batches, leave=False):
             # Prepare SpookyNet inputs
+            N = N.float().to(torch.device(cfg.training.device))
             Z = data["z"].to(torch.device(cfg.training.device))
             R = data["pos"].to(torch.device(cfg.training.device))
             batch_seg = data["batch"].to(torch.device(cfg.training.device))
@@ -430,6 +432,7 @@ def main():
     model.eval()
     for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(test_dataloader), total=num_test_batches, leave=False):
         # Prepare SpookyNet inputs
+        N = N.float().to(torch.device(cfg.training.device))
         Z = data["z"].to(torch.device(cfg.training.device))
         R = data["pos"].to(torch.device(cfg.training.device))
         batch_seg = data["batch"].to(torch.device(cfg.training.device))
