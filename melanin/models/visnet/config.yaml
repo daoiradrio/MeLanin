@@ -14,11 +14,11 @@ model:
   num_layers: 3
   max_num_neighbors: 100
 data:
-  dataset: mix
+  dataset: mix_tetramer
   data_path: melanin_data
-  num_train: 5350
-  num_val: 500
-  num_test: 500
+  num_train: 10000
+  num_val: 580
+  num_test: 580
 training:
   device: cpu
   log_dir: visnet_logs

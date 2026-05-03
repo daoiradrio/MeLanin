@@ -10,7 +10,7 @@ import numpy as np
 
 from omegaconf import OmegaConf
 from melanin.models.visnet import create_model
-from melanin.data.dataset import MelaninDatamodule, MixMelaninDatamodule
+from melanin.data.dataset import MelaninDatamodule, MixMelaninDatamodule, TetramerMelaninDatamodule
 from melanin.data.utils import calc_loss_weights_visnet
 from torch.utils.data import DataLoader
 from math import ceil
@@ -40,6 +40,13 @@ def main():
             num_test=cfg.data.num_test,
             data_path=cfg.data.data_path
         )
+    elif str(cfg.data.dataset).lower() == "mix_tetramer":
+        data_module = TetramerMelaninDatamodule(
+            num_train=cfg.data.num_train,
+            num_val=cfg.data.num_val,
+            num_test=cfg.data.num_test,
+            data_path=cfg.data.data_path
+        ) 
     else:
         data_module = MelaninDatamodule(
             num_train=cfg.data.num_train,

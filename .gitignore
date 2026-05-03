@@ -16,3 +16,7 @@ qm9tut
 temp.py
 .vscode/
 legacy/
+*.traj
+*.log
+geom_opts/
+assets
