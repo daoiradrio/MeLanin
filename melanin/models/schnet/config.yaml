@@ -1,13 +1,13 @@
 model:
-  num_feats: 60
+  num_feats: 70
   num_rbf: 24
   num_interact: 3
   cutoff: 5.0
 data:
-  dataset: mix
-  num_train: 5350
-  num_val: 500
-  num_test: 500
+  dataset: mix_tetramer
+  num_train: 10000
+  num_val: 580
+  num_test: 580
 training:
   device: cpu
   log_dir: schnet_logs

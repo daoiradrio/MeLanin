@@ -3,7 +3,7 @@ model:
   vecnorm_type: None
   trainable_vecnorm: False
   num_heads: 2
-  hidden_channels: 16
+  hidden_channels: 18
   num_rbf: 24
   rbf_type: gauss
   trainable_rbf: False

@@ -351,8 +351,8 @@ def main():
             mae = mae_fn(energy, E)
             mse = mse_fn(energy, E) + F_mse
                 
-            val_mse += (mse - val_mse) / (i + 1)
-            val_mae += (mae - val_mae) / (i + 1)
+            val_mse += (mse.detach() - val_mse) / (i + 1)
+            val_mae += (mae.detach() - val_mae) / (i + 1)
         '''
         with torch.no_grad():
             for i, (data, N, E, F, Q, Qa) in tqdm(enumerate(val_dataloader), total=num_val_batches, leave=False):
@@ -481,8 +481,8 @@ def main():
         mae = mae_fn(energy, E)
         mse = mse_fn(energy, E) + F_mse
             
-        test_mse += (mse - test_mse) / (i + 1)
-        test_mae += (mae - test_mae) / (i + 1)
+        test_mse += (mse.detach() - test_mse) / (i + 1)
+        test_mae += (mae.detach() - test_mae) / (i + 1)
             
     print()
     print(f"Test MSE = {test_mse:10.5f}, Test MAE = {test_mae:10.5f}")
