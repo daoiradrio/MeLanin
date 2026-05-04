@@ -7,7 +7,7 @@ import schnetpack as spk
 import pytorch_lightning as pl
 import numpy as np
 
-from melanin.data.utils import prepare_aimd_database, prepare_mix_database
+from melanin.data.utils import prepare_aimd_database, prepare_mix_database, prepare_mix_tetramer_database
 from omegaconf import OmegaConf
 from ase import Atoms
 
@@ -38,6 +38,16 @@ def main():
         )
         if os.path.exists(f"{cfg.data.dataset}.db") is False:
             prepare_mix_database(cfg.data.dataset)
+    elif cfg.data.dataset == "mix_tetramer":
+        atomrefs = torch.from_numpy(
+            np.loadtxt(
+                os.path.join(os.getenv("HOME"), "MeLanin/assets/MIX_MIN/atomrefs.dat"),
+                usecols=(1,),
+                dtype=np.float64
+            )
+        )
+        if os.path.exists(f"{cfg.data.dataset}.db") is False:
+            prepare_mix_tetramer_database(cfg.data.dataset, mix_min_root=os.path.join(os.getenv("HOME"), "MeLanin/assets/MIX_MIN"))
     else:
         atomrefs = torch.from_numpy(
             np.loadtxt(
