@@ -1,0 +1,19 @@
+model:
+  num_feats: 38
+  num_rbf: 24
+  num_interact: 3
+  cutoff: 5.0
+data:
+  dataset: tetramer
+  num_train: 54000
+  num_val: 2500
+  num_test: 2500
+training:
+  device: cpu
+  log_dir: painn_logs
+  num_epochs: 30
+  num_warmup_epochs: 3
+  batch_size: 32
+  lr: 0.0001
+  weight_decay: 0.0001
+  eta_min: 0.000001

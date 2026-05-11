@@ -297,7 +297,7 @@ class MixMelaninDatamodule(torch.nn.Module):
         num_test,
         data_path,
         mix_min_root=None,
-        oligomers=("dimer", "trimer", "tetramer"),
+        oligomers=("dimer", "trimer", "tetramer1"),
     ):
         super().__init__()
         if not os.path.exists(data_path):
@@ -342,7 +342,7 @@ class MixMelaninDatamodule(torch.nn.Module):
         self.test_dataset = MixMelaninDataset(num_test, N_test, Z_test, R_test, E_test, F_test, Q_test, Qa_test, M_test)
 
 
-    def _prepare_data(self, data_path, num_train, num_val, num_test, mix_min_root=None, oligomers=("dimer", "trimer", "tetramer")):
+    def _prepare_data(self, data_path, num_train, num_val, num_test, mix_min_root=None, oligomers=("dimer", "trimer", "tetramer1")):
         if mix_min_root is None:
             repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
             mix_min_root = os.path.join(repo_root, "assets", "MIX_MIN")

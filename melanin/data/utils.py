@@ -112,7 +112,7 @@ def prepare_mix_tetramer_database(
 def prepare_mix_database(
     output_db_path="mix",
     mix_min_root=None,
-    oligomers=("dimer", "trimer", "tetramer"),
+    oligomers=("dimer", "trimer", "tetramer1"),
     shuffle=True,
     seed=42,
 ):

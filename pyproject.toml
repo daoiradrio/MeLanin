@@ -6,9 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "MeLanin"
 version = "0.1.0"
 description = "Machine learning for Melanin modelling taken to the next level"
-dependencies = [
-  "schnetpack"
-]
+dependencies = []
 
 [tool.setuptools]
 packages = [

@@ -11,7 +11,7 @@ data:
 training:
   device: cpu
   log_dir: schnet_logs
-  num_epochs: 30
+  num_epochs: 50
   num_warmup_epochs: 3
   batch_size: 32
   lr: 0.0003

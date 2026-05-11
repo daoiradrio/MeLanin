@@ -20,3 +20,6 @@ legacy/
 *.log
 geom_opts/
 assets
+stage_2_mix/
+*.ckpt
+mace_cluster_rotated_2Na/

@@ -7,7 +7,7 @@ import shutil
 
 from omegaconf import OmegaConf
 from melanin.models.spookynet import SpookyNet
-from melanin.data.dataset import MelaninDatamodule, MixMelaninDatamodule
+from melanin.data.dataset import MelaninDatamodule, MixMelaninDatamodule, TetramerMelaninDatamodule
 from torch.utils.data import DataLoader
 from math import ceil
 from tqdm import tqdm
@@ -111,6 +111,13 @@ def main():
 
     if str(cfg.data.dataset).lower() == "mix":
         data_module = MixMelaninDatamodule(
+            num_train=cfg.data.num_train,
+            num_val=cfg.data.num_val,
+            num_test=cfg.data.num_test,
+            data_path=cfg.data.data_path
+        )
+    elif str(cfg.data.dataset).lower() == "mix_tetramer":
+        data_module = TetramerMelaninDatamodule(
             num_train=cfg.data.num_train,
             num_val=cfg.data.num_val,
             num_test=cfg.data.num_test,
