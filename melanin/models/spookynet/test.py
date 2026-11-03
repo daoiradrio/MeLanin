@@ -9,7 +9,7 @@ from omegaconf import OmegaConf
 from torch.utils.data import DataLoader
 from tqdm import tqdm
 
-from melanin.data.dataset import MelaninDatamodule, MixMelaninDatamodule
+from melanin.data.dataset import MelaninDatamodule, MixMelaninDatamodule, TetramerMelaninDatamodule
 from melanin.models.spookynet import SpookyNet
 
 multiprocessing.set_start_method("fork")
@@ -115,6 +115,14 @@ def compute_neighbor_list(pos, batch, cutoff, max_num_neighbors):
 def _build_data_module(cfg):
     if str(cfg.data.dataset).lower() == "mix":
         return MixMelaninDatamodule(
+            num_train=cfg.data.num_train,
+            num_val=cfg.data.num_val,
+            num_test=cfg.data.num_test,
+            data_path=cfg.data.data_path,
+        )
+    
+    if str(cfg.data.dataset).lower() == "mix_tetramer":
+        return TetramerMelaninDatamodule(
             num_train=cfg.data.num_train,
             num_val=cfg.data.num_val,
             num_test=cfg.data.num_test,

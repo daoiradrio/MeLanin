@@ -21,5 +21,7 @@ legacy/
 geom_opts/
 assets
 stage_2_mix/
+stage_2_mix_tetramer/
 *.ckpt
 mace_cluster_rotated_2Na/
+reproduction_dhi_descriptor_paper/

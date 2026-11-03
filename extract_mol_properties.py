@@ -303,7 +303,7 @@ def main(argv: list[str]) -> int:
     skipped = 0
     for mol_dir in mol_dirs:
         json_path = mol_dir / "input.property.json"
-        xyz_path = mol_dir / "input.xyz"
+        xyz_path = mol_dir / "struc.xyz"
         mol_name = mol_dir.name[4:] if mol_dir.name.startswith("mol_") else mol_dir.name
 
         try:

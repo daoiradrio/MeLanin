@@ -16,6 +16,98 @@ from ase.io import read
 
 
 
+def prepare_test_database(
+    dataset,
+    mix_min_root=None,
+    shuffle=True,
+    seed=42,
+):
+    if spk is None:
+        raise ModuleNotFoundError(
+            "schnetpack is required to create an ASEAtomsData database. "
+            "Install it (and its dependencies) to use prepare_mix_min_database."
+        )
+
+    if mix_min_root is None:
+        repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+        mix_min_root = os.path.join(repo_root, "assets", "MIX_MIN")
+
+    atoms_list = []
+    properties_list = []
+
+    data_root = os.path.join(mix_min_root, dataset)
+    energies_dir = os.path.join(data_root, "energies")
+    forces_dir = os.path.join(data_root, "forces")
+    strucs_dir = os.path.join(data_root, "strucs")
+
+    if not os.path.isdir(energies_dir):
+        raise FileNotFoundError(f"Missing energies directory: {energies_dir}")
+    if not os.path.isdir(forces_dir):
+        raise FileNotFoundError(f"Missing forces directory: {forces_dir}")
+    if not os.path.isdir(strucs_dir):
+        raise FileNotFoundError(f"Missing strucs directory: {strucs_dir}")
+
+    energy_files = sorted(
+        f for f in os.listdir(energies_dir) if f.endswith(".dat") and not f.startswith(".")
+    )
+    for energy_file in energy_files:
+        sample_name = os.path.splitext(energy_file)[0]
+        energy_path = os.path.join(energies_dir, energy_file)
+        forces_path = os.path.join(forces_dir, f"{sample_name}.dat")
+        struc_path = os.path.join(strucs_dir, f"{sample_name}.xyz")
+
+        if not os.path.exists(forces_path):
+            raise FileNotFoundError(
+                f"Missing forces file for sample '{sample_name}': {forces_path}"
+            )
+        if not os.path.exists(struc_path):
+            raise FileNotFoundError(
+                f"Missing structure file for sample '{sample_name}': {struc_path}"
+            )
+
+        atoms = read(struc_path)
+        num_atoms = len(atoms)
+
+        energy = float(np.loadtxt(energy_path))
+
+        forces_arr = np.loadtxt(forces_path)
+        if forces_arr.ndim == 1:
+            if forces_arr.size != 3 * num_atoms:
+                raise ValueError(
+                    f"Unexpected forces length for '{sample_name}': "
+                    f"got {forces_arr.size}, expected {3 * num_atoms}."
+                )
+            forces = forces_arr.reshape(num_atoms, 3)
+        else:
+            if forces_arr.shape != (num_atoms, 3):
+                raise ValueError(
+                    f"Unexpected forces shape for '{sample_name}': "
+                    f"got {forces_arr.shape}, expected ({num_atoms}, 3)."
+                )
+            forces = forces_arr
+
+        atoms_list.append(atoms)
+        properties_list.append({"energy": [energy], "forces": forces})
+
+    if shuffle:
+        rng = np.random.default_rng(seed)
+        perm = rng.permutation(len(atoms_list))
+        atoms_list = [atoms_list[i] for i in perm]
+        properties_list = [properties_list[i] for i in perm]
+
+    db_path = f"{dataset}.db"
+    if not os.path.isabs(db_path):
+        db_path = os.path.join(os.getcwd(), db_path)
+
+    new_dataset = spk.data.ASEAtomsData.create(
+        db_path,
+        distance_unit="Ang",
+        property_unit_dict={"energy": "a.u.", "forces": "a.u."},
+    )
+    new_dataset.add_systems(property_list=properties_list, atoms_list=atoms_list)
+
+
+
 def prepare_mix_tetramer_database(
     output_db_path="mix_tetramer",
     mix_min_root=None,

@@ -14,6 +14,7 @@ from melanin.data.utils import (
     prepare_aimd_database,
     prepare_mix_database,
     prepare_mix_tetramer_database,
+    prepare_test_database
 )
 
 
@@ -53,6 +54,19 @@ def _prepare_atomrefs_and_db(cfg):
             prepare_mix_tetramer_database(
                 cfg.data.dataset,
                 mix_min_root=os.path.join(os.getenv("HOME"), "MeLanin/assets/MIX_MIN"),
+            )
+    elif cfg.data.dataset == "pc9" or cfg.data.dataset == "oe62l":
+        atomrefs = torch.from_numpy(
+            np.loadtxt(
+                os.path.join(os.getenv("HOME"), "MeLanin/assets/MIX_MIN/atomrefs.dat"),
+                usecols=(1,),
+                dtype=np.float64,
+            )
+        )
+        if not os.path.exists(f"{cfg.data.dataset}.db"):
+            prepare_test_database(
+                cfg.data.dataset,
+                mix_min_root=os.path.join(os.getenv("HOME"), "MeLanin/assets/EXTRAPOLATION"),
             )
     else:
         atomrefs = torch.from_numpy(

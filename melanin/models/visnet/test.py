@@ -13,6 +13,7 @@ from melanin.data.dataset import (
     MelaninDatamodule,
     MixMelaninDatamodule,
     TetramerMelaninDatamodule,
+    TestDatamodule
 )
 from melanin.models.visnet import create_model
 
@@ -69,6 +70,14 @@ def _build_data_module(cfg):
         )
     if dataset_name == "mix_tetramer":
         return TetramerMelaninDatamodule(
+            num_train=cfg.data.num_train,
+            num_val=cfg.data.num_val,
+            num_test=cfg.data.num_test,
+            data_path=cfg.data.data_path,
+        )
+    if dataset_name == "pc9" or dataset_name == "oe62l":
+        return TestDatamodule(
+            dataset=cfg.data.dataset,
             num_train=cfg.data.num_train,
             num_val=cfg.data.num_val,
             num_test=cfg.data.num_test,
