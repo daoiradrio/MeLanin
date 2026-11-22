@@ -1,7 +1,6 @@
 __pycache__
 MeLanin.egg-info
 *.dat
-!assets/single_atom_energies/atomrefs.dat
 *.out
 *.xyz
 *_logs
@@ -19,7 +18,6 @@ legacy/
 *.traj
 *.log
 geom_opts/
-assets
 stage_2_mix/
 stage_2_mix_tetramer/
 *.ckpt
